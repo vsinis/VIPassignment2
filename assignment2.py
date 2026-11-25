@@ -12,7 +12,7 @@ def _():
     import cv2
     from pathlib import Path
 
-    return Path, cv2, mo, np
+    return Path, cv2, mo, np, plt
 
 
 @app.cell
@@ -52,9 +52,36 @@ def _(Path, cv2, np):
             raise FileNotFoundError(f"{path} not found; see the Setup section.")
         return img.astype(np.float64) / 255.0
 
+    mandrill_img = load_gray("mandrill.jpg")
+    print(mandrill_img.shape)
+    return (mandrill_img,)
 
-    # TODO: load the image(s) to use, for example img = load_gray("mandrill.jpg")
-    # TODO: build a synthetic test image
+
+@app.cell
+def _(np):
+    # Create synthetic image
+    PADDING = 25
+    synth_img = np.full((255, 255), 0.80, dtype=np.float32)
+    synth_img[PADDING:-PADDING, PADDING:-PADDING] = 0.20
+    synth_img
+    return (synth_img,)
+
+
+@app.cell
+def _(mandrill_img, np, plt, synth_img):
+    def show(*images, titles=None, dpi=None):
+        fig, axes = plt.subplots(1, len(images), figsize=(4 * len(images), 4), dpi=dpi)
+        axes = np.atleast_1d(axes)
+        for i, (ax, im) in enumerate(zip(axes, images)):
+            ax.imshow(im, cmap="gray", vmin=0, vmax=1)
+            ax.set_title(titles[i] if titles else "")
+            # ax.axis("off")
+            ax.set_xticks([])
+            ax.set_yticks([])
+        fig.tight_layout()
+        return fig
+
+    show(mandrill_img, synth_img)
 
 
 @app.cell
