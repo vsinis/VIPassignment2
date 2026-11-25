@@ -45,7 +45,6 @@ Cells rerun automatically when a cell they depend on changes. A variable can be 
   - Smoothing: `ss.gaussian_scalespace(img, sigma)`.
   - Derivatives: `gx, gy = ss.gaussian_scalespace(img, sigma, order=[[1, 0], [0, 1]])`; `order` is a list with one `[order_axis0, order_axis1]` row per derivative.
   - `ss.laplacian_of_gaussian` fails on grayscale images with "dimensions mismatch". Compute the Laplacian as the sum of the second derivatives instead: `fxx, fyy = ss.gaussian_scalespace(img, sigma, order=[[2, 0], [0, 2]])`, then `fxx + fyy`.
-- `reference/`: the course example notebook `filteredges.ipynb`, with outputs removed, and its images. It is for reading; GitHub shows it formatted, and running it needs Jupyter.
 
 To use the environment from an editor, select the interpreter at `.venv/bin/python` (`.venv\Scripts\python.exe` on Windows).
 
