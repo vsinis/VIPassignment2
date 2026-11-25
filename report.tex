@@ -1,1 +1,56 @@
-Trial
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=2cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{amsmath}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\graphicspath{{figures/}}
+
+\title{Vision and Image Processing\\Assignment 2: Filtering and edge detection}
+\author{
+  Name (KU username) \and
+  Name (KU username) \and
+  Name (KU username) \and
+  Name (KU username)
+}
+\date{\today}
+
+% At most 5 pages including figures and tables; no source code.
+
+\begin{document}
+
+\maketitle
+
+\section{Implementation}
+% Libraries and routines used, with parameters (filter size, truncation at
+% about 3.0, 3.4 and 3.8 sigma), and the test images.
+
+\section{Gaussian filtering}
+% Results for sigma = 1, 2, 4, 8 and what can be seen.
+
+% Example figure; the file goes in figures/.
+% \begin{figure}[ht]
+%   \centering
+%   \includegraphics[width=\linewidth]{gaussian.png}
+%   \caption{Gaussian filtering of mandrill.jpg with $\sigma = 1, 2, 4, 8$.}
+%   \label{fig:gaussian}
+% \end{figure}
+
+\section{Gradient magnitude}
+% Gaussian derivatives for sigma = 1, 2, 4, 8, what can be seen and how the
+% results differ.
+
+\section{Laplacian-Gaussian filtering}
+% LoG or difference of Gaussians for sigma = 1, 2, 4, 8, what can be seen and
+% how the results differ.
+
+\section{Canny edge detection}
+% Parameters and their impact, the chosen values, the result and its
+% description.
+
+\end{document}
