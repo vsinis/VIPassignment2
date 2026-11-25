@@ -25,11 +25,21 @@ You need Python 3.10 or newer (`python --version`; on some systems the command i
 
 Activate the environment again (step 2, second line) in each new terminal before running code.
 
-## Running code
+3. Create a folder `images/` in the repository and download `mandrill.jpg` and `peppers.jpg` from Absalon into it.
 
-- A script: `python script.py`
-- A marimo notebook: `marimo edit notebook.py`
-- To use the environment from an editor, select the interpreter at `.venv/bin/python` (`.venv\Scripts\python.exe` on Windows).
+## The notebook
+
+The solution goes in `assignment2.py`, a [marimo](https://docs.marimo.io/) notebook with one section per task in the assignment. Marimo saves notebooks as plain Python, so git diffs and merges work as for any other code.
+
+With the environment activated:
+
+- `marimo edit assignment2.py` opens it for editing in the browser; the terminal prints the address if no browser tab opens. Stop the server with Ctrl+C.
+- `marimo run assignment2.py` shows it as a read-only app.
+- `python assignment2.py` runs every cell as a script, which is the main file for reproducing the results.
+
+Cells rerun automatically when a cell they depend on changes. A variable can be defined in only one cell; names starting with `_` stay local to their cell.
+
+To use the environment from an editor, select the interpreter at `.venv/bin/python` (`.venv\Scripts\python.exe` on Windows).
 
 ## Adding a package
 
