@@ -39,6 +39,14 @@ With the environment activated:
 
 Cells rerun automatically when a cell they depend on changes. A variable can be defined in only one cell; names starting with `_` stay local to their cell.
 
+## Other files
+
+- `scalespace.py`: the course module from Absalon (François Lauze) for Gaussian filtering and Gaussian derivatives in the Fourier domain. Import it in the notebook with `import scalespace as ss`.
+  - Smoothing: `ss.gaussian_scalespace(img, sigma)`.
+  - Derivatives: `gx, gy = ss.gaussian_scalespace(img, sigma, order=[[1, 0], [0, 1]])`; `order` is a list with one `[order_axis0, order_axis1]` row per derivative.
+  - `ss.laplacian_of_gaussian` fails on grayscale images with "dimensions mismatch". Compute the Laplacian as the sum of the second derivatives instead: `fxx, fyy = ss.gaussian_scalespace(img, sigma, order=[[2, 0], [0, 2]])`, then `fxx + fyy`.
+- `reference/`: the course example notebook `filteredges.ipynb`, with outputs removed, and its images. It is for reading; GitHub shows it formatted, and running it needs Jupyter.
+
 To use the environment from an editor, select the interpreter at `.venv/bin/python` (`.venv\Scripts\python.exe` on Windows).
 
 ## Adding a package
