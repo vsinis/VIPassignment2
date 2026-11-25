@@ -4,34 +4,35 @@ Group solution for the second mandatory assignment in Vision and Image Processin
 
 ## Setup
 
-The environment is managed with [uv](https://docs.astral.sh/uv/), which also installs the right Python version (3.13).
+You need Python 3.10 or newer (`python --version`; on some systems the command is `python3`).
 
-1. Install uv, following the [installation guide](https://docs.astral.sh/uv/getting-started/installation/). On Linux and macOS:
-
-   ```sh
-   curl -LsSf https://astral.sh/uv/install.sh | sh
-   ```
-
-2. Clone the repository and install the dependencies:
+1. Clone the repository:
 
    ```sh
    git clone git@github.com:vsinis/VIPassignment2.git
    # or, without an SSH key on GitHub:
    git clone https://github.com/vsinis/VIPassignment2.git
    cd VIPassignment2
-   uv sync
    ```
 
-   `uv sync` creates `.venv/` with the exact versions pinned in `uv.lock`.
+2. Create a virtual environment, activate it and install the packages:
+
+   ```sh
+   python -m venv .venv
+   source .venv/bin/activate        # Windows: .venv\Scripts\activate
+   pip install -r requirements.txt
+   ```
+
+Activate the environment again (step 2, second line) in each new terminal before running code.
 
 ## Running code
 
-- A script: `uv run python script.py`
-- A marimo notebook: `uv run marimo edit notebook.py`
-- To use the environment from an editor or Jupyter, select the interpreter at `.venv/bin/python` (`.venv\Scripts\python.exe` on Windows).
+- A script: `python script.py`
+- A marimo notebook: `marimo edit notebook.py`
+- To use the environment from an editor, select the interpreter at `.venv/bin/python` (`.venv\Scripts\python.exe` on Windows).
 
 ## Adding a package
 
-Run `uv add <package>` and commit the changed `pyproject.toml` and `uv.lock`, so everyone gets the same versions on their next `uv sync`.
+Add it to `requirements.txt` with a minimum version, such as `pandas>=2.0`, and commit the file; the others run `pip install -r requirements.txt` again.
 
 Installed packages: numpy, scipy, matplotlib, scikit-image, opencv-python-headless, marimo.
