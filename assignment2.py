@@ -33,7 +33,7 @@ def _(mo):
     mo.md("""
     ## Setup: images
 
-    Download `mandrill.jpg` and `peppers.jpg` from Absalon into the `images/` folder.
+    `mandrill.jpg` and `peppers.jpg` from Absalon are in the `images/` folder.
     A simple synthetic image, such as a black square on a white background,
     helps to check the implementation.
     """)

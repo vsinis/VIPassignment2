@@ -25,7 +25,7 @@ You need Python 3.10 or newer (`python --version`; on some systems the command i
 
 Activate the environment again (step 2, second line) in each new terminal before running code.
 
-3. Create a folder `images/` in the repository and download `mandrill.jpg` and `peppers.jpg` from Absalon into it.
+The test images `mandrill.jpg` and `peppers.jpg` from Absalon are in `images/`.
 
 ## The notebook
 
