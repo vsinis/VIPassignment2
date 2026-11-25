@@ -15,6 +15,8 @@ The environment is managed with [uv](https://docs.astral.sh/uv/), which also ins
 2. Clone the repository and install the dependencies:
 
    ```sh
+   git clone git@github.com:vsinis/VIPassignment1.git
+   # or, without an SSH key on GitHub:
    git clone https://github.com/vsinis/VIPassignment1.git
    cd VIPassignment1
    uv sync
