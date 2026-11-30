@@ -49,11 +49,24 @@
 % LoG or difference of Gaussians for sigma = 1, 2, 4, 8, what can be seen and
 % how the results differ.
 
+\newpage
 \section{Canny edge detection}
 % Parameters and their impact, the chosen values, the result and its description.
-Example text.
 
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.68\linewidth]{final_report_canny.png}
+    \caption{Comparison of Canny edge maps with and without Gaussian smoothing (\(\sigma=2\)). Columns show threshold pairs \((25,100)\), \((50,100)\), and \((75,100)\). All results use a Sobel aperture size of 3 and L2 gradient magnitude.}
+    \label{fig:canny-results}
+\end{figure}
 
+Canny edge detection was implemented using the \texttt{cv2.Canny()} function available from OpenCV rather than from scratch, as allowed by the assignment instructions. The implementation uses image gradients to identify potential edges, followed by non-maximum suppression and hysteresis thresholding. Gaussian smoothing was additionally applied as a preprocessing step to reduce noise and unwanted edge responses before edge detection.
+
+Various parameters were investigated to understand their impact. The hysteresis thresholds classify gradient responses as strong, weak or non-edges. Weak edges are retained only when connected to strong edges. Lower thresholds preserve more details but can also introduce unwanted responses, so different threshold values and lower-to-upper ratios were explored. The Sobel aperture size determines the kernel used to calculate image gradients. An aperture size of 3 produced the clearest results, while larger sizes (5 and 7) resulted in denser edge maps, making facial features harder to distinguish. The \texttt{L2gradient} parameter determines how gradient magnitude is calculated. Setting it to \texttt{True} uses the Euclidean magnitude rather than the L1 approximation. This slightly reduced some unwanted responses, although its overall impact was minimal. Finally, Gaussian smoothing was used with a fixed \(5 \times 5\) kernel and different values of \(\sigma\). Since \texttt{cv2.Canny()} does not have Gaussian smoothing as a parameter, this was applied separately before calling the function. Smoothing with \(\sigma=1\) and \(\sigma=2\) noticeably reduced noise from the fur while preserving the central facial structures. Larger values (\(\sigma=4\) and \(\sigma=8\)) provided less additional benefit in our experiments.
+
+The objective was to identify main facial features of the mandrill, particularly eyes, nose, nostrils and cheeks, while suppressing irrelevant details such as individual fur hairs and lighting variations. Based on visual inspection, the ideal configuration was a threshold pair of \((50,100)\), Sobel aperture size of 3, \texttt{L2gradient=True}, and Gaussian smoothing with \(\sigma=2\). Figure~\ref{fig:canny-results} compares the results with and without Gaussian smoothing for three lower thresholds, while keeping the upper threshold fixed at 100. Smoothing reduces unwanted fur responses and makes the central facial structures more distinguishable. The selected configuration, using thresholds of ((50,100)) with Gaussian smoothing, provides a reasonable balance: the main facial features and overall head structure remain visible, while some fine fur details are suppressed. However, the lines within the cheeks remain problematic and can be difficult to distinguish from the more important facial features.
+
+The selected parameters are overfitted to the mandrill image and may not generalise to other images, such as \texttt{peppers.jpg}, without further tuning. Furthermore, the mandrill contains complex textures rather than consistently well-defined edges, making it difficult to distinguish meaningful features from individual fur details. Finally, parameter selection was primarily qualitative. Quantitative measures could provide a more systematic basis for evaluation.
 
 
 
