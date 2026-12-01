@@ -531,6 +531,52 @@ def _(canny_gray, cv2, plt):
     return
 
 
+@app.cell
+def _(canny_gray, cv2, np, plt, synth_img):
+    # Compare Canny edge detection on synthetic image and mandrill
+    # Converts synthetic image to uint8
+    synth_img_uint8 = (synth_img * 255).astype(np.uint8)
+
+    # Gaussian smoothing (sigma=2)
+    synth_smoothed = cv2.GaussianBlur(
+        synth_img_uint8, (5, 5), sigmaX=2
+    )
+    mandrill_smoothed = cv2.GaussianBlur(
+        canny_gray, (5, 5), sigmaX=2
+    )
+
+    # Canny edge detection
+    synth_edges = cv2.Canny(synth_smoothed, 50, 100, apertureSize=3, L2gradient=True)
+    mandrill_edges = cv2.Canny(mandrill_smoothed, 50, 100, apertureSize=3, L2gradient=True)
+
+    # Visualize results
+    fig, axes = plt.subplots(2, 2, figsize=(9, 8))
+
+    axes[0, 0].imshow(synth_img, cmap="gray", vmin=0, vmax=1)
+    axes[0, 0].set_title("Synthetic image")
+    axes[0, 1].imshow(synth_edges, cmap="gray")
+    axes[0, 1].set_title("Synthetic – Canny")
+    axes[1, 0].imshow(canny_gray, cmap="gray")
+    axes[1, 0].set_title("Mandrill")
+    axes[1, 1].imshow(mandrill_edges, cmap="gray")
+    axes[1, 1].set_title("Mandrill – Canny")
+
+    for ax in axes.flat:
+        ax.axis("off")
+
+    plt.tight_layout()
+    plt.show()
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    The best parameter configuration seems to work normally on the synthetic block too.
+    """)
+    return
+
+
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
