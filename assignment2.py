@@ -83,8 +83,9 @@ def _(mandrill_img, np, plt, synth_img):
         return fig
 
 
-    def show_grid(rows, titles=None, row_labels=None, title=None, dpi=None):
-        """Like show(), but several rows of images in one figure; columns line up so each column can be compared."""
+    def show_grid(rows, titles=None, row_labels=None, title=None, dpi=None, fontsize=14):
+        """Like show(), but several rows of images in one figure; columns line up so each column can be compared.
+        fontsize sets the column titles; row labels are 2 pt and the figure title 6 pt larger."""
         fig, axes = plt.subplots(len(rows), len(rows[0]), figsize=(4 * len(rows[0]), 4 * len(rows)), dpi=dpi, squeeze=False)
         for r, row in enumerate(rows): # one row of the figure per list of images
             for c, im in enumerate(row): # one column per image in that row
@@ -92,12 +93,12 @@ def _(mandrill_img, np, plt, synth_img):
                 axes[r, c].set_xticks([])
                 axes[r, c].set_yticks([])
             if row_labels:
-                axes[r, 0].set_ylabel(row_labels[r], fontsize=14) # label each row on its first image
+                axes[r, 0].set_ylabel(row_labels[r], fontsize=fontsize + 2) # label each row on its first image
         if titles:
             for c, t in enumerate(titles):
-                axes[0, c].set_title(t, pad=12) # column titles only on the top row, with some space above the image
+                axes[0, c].set_title(t, pad=12, fontsize=fontsize) # column titles only on the top row, with some space above the image
         if title:
-            fig.suptitle(title, fontsize=16) # name of the whole figure
+            fig.suptitle(title, fontsize=fontsize + 6) # name of the whole figure
         fig.tight_layout(h_pad=3, rect=(0, 0, 1, 0.96)) # h_pad: space between the rows; rect: leave room below the figure title
         return fig
 
@@ -330,7 +331,7 @@ def _(
         _filtered_titles.append(f"σ = {_sigma}, kernel {_kernel_size}×{_kernel_size}") # label with sigma and the kernel size
 
     show_grid([_filtered_images, _synth_images], titles=_filtered_titles, row_labels=["mandrill", "synthetic square"],
-              title="Task 1: Gaussian filtering with our separable filter", dpi=72)
+              title="Task 1: Gaussian filtering with our separable filter", dpi=72, fontsize=16) # fontsize: size of all text in the figure
 
 
 @app.cell
