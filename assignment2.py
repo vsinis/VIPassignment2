@@ -173,7 +173,13 @@ def _(CUTOFFS, gauss, gauss_d1, gauss_d2, mo, np):
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Each curve has dropped to about 1–2 % of its peak at its recommended cut-off, so cutting there loses almost nothing.
+    ### Verifying the truncation limits ($\pm 3.0\sigma$, $\pm 3.4\sigma$, $\pm 3.8\sigma$)
+
+    The Gaussian $g(x) = e^{-x^2/(2\sigma^2)}$ is never equal to zero for any real number of x. This means that a mathematically exact filter would need an infinitely large kernel. Since this is in practice computationally not feasible, the remaining small values on the horizontal asymptotes of the Gaussian get cut off because they are too small to have a significant impact on the result. In general a wider kernel is more accurate but simultaneously more computationally expensive, since the kernel length grows with the cut-off. Rather than a fixed number of pixels, the cut-off is therefore defined in multiples of $\sigma$ (e.g. $\pm 3\sigma$), so it scales with the width of the curve. Given that every $\sigma$ produces the same curve stretched along x, i.e. $g_\sigma(x) = g_1(x/\sigma)$, plotting $\sigma = 1$ against $x/\sigma$ is enough to check the truncation for all $\sigma$.
+
+    For the Gaussian, $\pm 3\sigma$ is sufficient, however its derivatives require wider cut-offs, as the plot and the table highlight. The first and second derivatives, $g'(x) = -x\,e^{-x^2/2}$ and $g''(x) = (x^2 - 1)\,e^{-x^2/2}$ (for $\sigma = 1$), are the Gaussian multiplied by a polynomial. This means for larger $|x|$ values the exponential shrinks fast, but the polynomial grows with $|x|$. Looking at the figure both the first and second order derivatives decay more slowly relative to their own peak, so they have heavier tails at the horizontal asymptotes. At $x = 3\sigma$, $g$ has dropped to 1.11 % of its peak, while $g'$ ($3 \cdot e^{-4.5}$, relative to its peak of 0.61) and $g''$ ($8 \cdot e^{-4.5}$) still retain 5.49 % and 8.89 %, so the higher the derivative, the stronger the polynomial factor and the further out the cut-off has to be.
+
+    At the recommended cut-offs all the three curves have dropped to a similar level of about 1-2% of their peak, with $g$ at 1.11 % ($3\sigma$), $g'$ at 1.73 % ($3.4\sigma$) and $g''$ at 0.98 % ($3.8\sigma$). The three values at the respective $\sigma$ therefore follow the same accuracy criterion, with the cut-off placed further out for the derivatives because their tails decay more slowly. Truncating the derivatives too early would reduce the gradient response and make the Laplacian kernel no longer sum to zero, so flat image regions would give a non-zero response.
     """)
 
 
