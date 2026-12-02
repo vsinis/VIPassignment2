@@ -185,15 +185,39 @@ On the mandrill, $\sigma = 1$ responds mostly to fur and whiskers, while at $\si
 \section{Laplacian-Gaussian filtering}
 % LoG or difference of Gaussians for sigma = 1, 2, 4, 8, what can be seen and
 % how the results differ.
-\subsection{Explicit LoG}
-\begin{figure}
-    \centering
-    \includegraphics[width=0.5\linewidth]{}
-    \caption{Caption}
-    \label{fig:placeholder}
+
+% \subsection{Method}
+The LoG is an explicit kernel
+$\mathrm{LoG}_\sigma(x,y)=\frac{x^2+y^2-2\sigma^2}{2\pi\sigma^6}\exp\!\big(-\frac{x^2+y^2}{2\sigma^2}\big)$,
+truncated at $\pm3.8\sigma$, shifted to zero mean, and multiplied by $\sigma^2$ (scale normalisation, so amplitudes are comparable across $\sigma$).
+The DoG is $B\,(G_{\sigma_1}-G_{k\sigma_1})$ with $k=1.6$ and $\sigma_1^2=\sigma^2\frac{k^2-1}{k^2\ln k^2}$, which places its zero crossing at the same radius $\sqrt2\,\sigma$ as the LoG; it uses the same grid, $\sigma^2$ scaling and zero-mean correction.
+Both are applied with \texttt{cv2.filter2D} (\texttt{CV\_32F}, \texttt{BORDER\_REFLECT\_101}) for $\sigma=1,2,4,8$ on the mandrill and a synthetic square.
+Responses are signed, so they are displayed as $0.5+0.5\,x/s$ with a fixed scale $s$: mid-grey is zero, bright is positive, dark is negative.
+
+% \subsection{LoG results}
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.86\textwidth]{task3_log.png}
+  \caption{LoG response for $\sigma=1,2,4,8$ (columns) on the mandrill (top) and the synthetic square (bottom). Mid-grey is zero response.}
+  \label{fig:log}
 \end{figure}
-\subsection{DoG Approximation}
-\subsection{Comparison}
+
+On the square, each edge gives a pair of bands of opposite sign, and the edge lies on the zero crossing between them. The bands widen and smooth out as $\sigma$ grows, and the corners round off.
+On the mandrill, $\sigma=1$ is dominated by fur texture and whiskers, which are about the size of the kernel. At $\sigma=2$ the facial features become more prominent, at $\sigma=4$ the fur has mostly disappeared and the response follows the cheek ridges and nose outline, and at $\sigma=8$ only blob-like structures such as the eyes and cheeks remain (extrema mark blobs of radius $\approx\sqrt2\,\sigma$).
+Small $\sigma$ localises edges precisely but responds to texture and noise; large $\sigma$ gives smooth, connected zero-crossing contours but merges nearby edges and loses detail.
+
+% \subsection{DoG as an approximation of the LoG}
+\begin{figure}[h!]
+  \centering
+  \includegraphics[width=0.66\textwidth]{task3_log_vs_dog_mandrill.png}
+  \caption{Mandrill: LoG (top), DoG with $k=1.6$ (middle) and their difference DoG$-$LoG (bottom), all on the same display scale.}
+  \label{fig:dog}
+\end{figure}
+
+The DoG results behave like the LoG: larger $\sigma$ removes fine texture, and the edges of the square appear as bands of opposite sign. The difference images (Fig.~\ref{fig:dog}) are close to uniform mid-grey.
+Quantitatively, for both images and all $\sigma$ the correlation between the two responses is $0.9991$--$0.9993$, the RMS of the difference is $3.9$--$4.5\,\%$ of the RMS of the LoG response, and the maximum difference is $3.5$--$6.0\,\%$ of the maximum LoG response (mandrill) and $4.2$--$5.6\,\%$ (square).
+These values barely depend on $\sigma$, so the remaining $\approx4\,\%$ is a systematic property of the $k=1.6$ approximation rather than a sampling effect at small $\sigma$.
+Since the difference is small compared with the response, the two filters are practically interchangeable for zero-crossing edge detection. The DoG's drawback is the extra parameter $k$ (as $k\to1$ it converges to the LoG), and its advantage is that it needs only Gaussian smoothing, which can be made separable.
 
 
 
