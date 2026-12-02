@@ -117,7 +117,7 @@ def _(mo):
 @app.cell
 def _():
     SIGMAS = [1, 2, 4, 8]    # TODO
-    return
+    return (SIGMAS,)
 
 
 @app.cell
@@ -139,9 +139,38 @@ def _(mo):
 
 
 @app.cell
-def _():
-    # TODO
-    return
+def _(np):
+    from scipy import ndimage
+
+    def gradient_magnitude(image, sigma):
+        image = image.astype(float)
+        radius = int(np.ceil(3.4 * sigma))  # cut off at ±3.4σ, as the assignment gives for g'
+        # order is (y, x): 1 means first derivative of the Gaussian along that axis, 0 means plain smoothing
+        Lx = ndimage.gaussian_filter(image, sigma, order=(0, 1), mode="mirror", radius=radius)
+        Ly = ndimage.gaussian_filter(image, sigma, order=(1, 0), mode="mirror", radius=radius)
+        return np.sqrt(Lx**2 + Ly**2)  # length of the gradient vector at each pixel
+
+    return (gradient_magnitude,)
+
+
+@app.cell
+def _(SIGMAS, gradient_magnitude, mandrill_img, plt, synth_img):
+    # gradient magnitude for each sigma: mandrill in the top row, synthetic square in the bottom row
+    # each image is divided by its own maximum for display; the true maximum is printed and shown in the title
+    _fig, _axes = plt.subplots(2, len(SIGMAS), figsize=(4 * len(SIGMAS), 8.6))
+    for _row, (_name, _img) in enumerate([("mandrill", mandrill_img), ("synthetic square", synth_img)]):
+        for _col, _sigma in enumerate(SIGMAS):
+            _mag = gradient_magnitude(_img, _sigma)
+            print(f"{_name}, sigma {_sigma}: max {_mag.max():.4f}")
+            _ax = _axes[_row, _col]
+            _ax.imshow(_mag / _mag.max(), cmap="gray", vmin=0, vmax=1)
+            _ax.set_title(f"σ = {_sigma}, max = {_mag.max():.3f}", fontsize=16)
+            _ax.set_xticks([])
+            _ax.set_yticks([])
+        _axes[_row, 0].set_ylabel(_name, fontsize=18)
+    _fig.tight_layout()
+    _fig.savefig("figures/gradient.png", dpi=150)
+    _fig
 
 
 @app.cell
