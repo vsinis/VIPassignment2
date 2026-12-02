@@ -25,7 +25,7 @@ def _(mo):
 
     - Christian Ainis (bwp179)
     - Valerio Siniscalco (tdz504)
-    - TODO: fourth member
+    - Pavel Dohnal (gbd380)
     - Lennart Moritz Reh (rqj141)
 
     Library routines used, with their parameters, are listed in each section.
@@ -433,23 +433,336 @@ def _(mo):
 def _(mo):
     mo.md("""
     ## 3. Laplacian-Gaussian filtering
+    """)
+    return
 
-    May be implemented as a difference of Gaussians. Use σ = 1, 2, 4, 8 pixels
-    and explain what can be seen and how the results differ.
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    We define a function that creates explicit kernels that contain values of 2D Laplacian of a Gaussian. We parametrize the truncation to establish an appropriate kernel size based on sigma.
+
+    The following calculation of the second degree derivative of the Gaussian is used:
+
+    $$
+    \operatorname{LoG}_\sigma(x,y)=
+    \frac{x^2+y^2-2\sigma^2}{2\pi\sigma^6}
+    \exp\left(-\frac{x^2+y^2}{2\sigma^2}\right)
+    $$
     """)
     return
 
 
 @app.cell
-def _():
-    # TODO
+def _(np):
+    def offsets(sigma, truncate):
+        half = int(np.ceil(truncate * sigma))
+        ax = np.arange(-half, half + 1, dtype=np.float64)
+        return np.meshgrid(ax, ax)          # x, y in pixels
+
+    def log_kernel(sigma, truncate=3.8):
+        x, y = offsets(sigma, truncate)
+        r2 = x**2 + y**2
+        k = (r2 - 2 * sigma**2) / (2 * np.pi * sigma**6) * np.exp(-r2 / (2 * sigma**2))
+        k -= k.mean()                                    # sums to 0
+        return (k * sigma**2).astype(np.float32)         # scale-normalized
+
+
+    return log_kernel, offsets
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    To check whether we succeeded with saving the values of a laplacian inside a kernel, we plot values along one of dimensions for different sigmas (luckily, the dimensions share exactly the same parametrization). What we are looking for is:
+
+    - **Shape:** a negative dip at the center, surrounded by a positive ring (an inverted "Mexican hat").
+    - **Zero crossings** at about ±√2·σ pixels (≈ ±1.4, ±2.8, ±5.7, ±11.3), where the curve passes through zero.
+    - **Tails:** the curve flattens to about 0 at the ends of the kernel. This confirms that the 3.8σ truncation cuts off only negligible values.
+    - **Scaling with σ:** the shape is the same for every σ, but stretched in x. The kernel for σ = 8 is 8 times wider than for σ = 1, and its center dip is shallower (≈ −1/(πσ²) with our σ² normalization).
+    - **Discretization:** for σ = 1 the kernel has only 9 samples, so the curve is coarse.
+    """)
     return
+
+
+@app.cell
+def _(SIGMAS, log_kernel, np, plt):
+    _fig, _axes = plt.subplots(1, 4, figsize=(14, 3))
+    for _ax, _s in zip(_axes, SIGMAS):
+        _k = log_kernel(_s)
+        _c = _k.shape[0] // 2
+        _ax.plot(np.arange(-_c, _c + 1), _k[_c, :])
+        _ax.axhline(0, color="gray", lw=0.5)
+        _ax.set_title(f"σ = {_s}")
+    _fig
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    To apply the LoG filter, we make use of cv2's filter2D function:
+    """)
+    return
+
+
+@app.cell
+def _(
+    FIGURE_DIR,
+    SIGMAS,
+    cv2,
+    log_kernel,
+    mandrill_img,
+    np,
+    show_grid,
+    synth_img,
+):
+    def to_display_float(x, scale):
+        return np.clip(0.5 + 0.5 * x / scale, 0, 1)
+
+    def apply_log(img, sigma, border=cv2.BORDER_REFLECT_101):
+        return cv2.filter2D(img.astype(np.float32), cv2.CV_32F,
+                            log_kernel(sigma), borderType=border)
+
+    log_results = {s: apply_log(mandrill_img, s) for s in SIGMAS}
+    log_results_synth = {s: apply_log(synth_img, s) for s in SIGMAS}
+
+    _scale_m = np.percentile(np.abs(np.stack(list(log_results.values()))), 99.5)
+    _scale_s = max(np.abs(v).max() for v in log_results_synth.values())
+    _titles = [f"σ = {s}, kernel {log_kernel(s).shape[0]}×{log_kernel(s).shape[0]}" for s in SIGMAS]
+    _rows = [[to_display_float(log_results[s], _scale_m) for s in SIGMAS],
+             [to_display_float(log_results_synth[s], _scale_s) for s in SIGMAS]]
+
+    _fig = show_grid(_rows, titles=_titles, row_labels=["mandrill", "synthetic square"], fontsize=16)
+    _fig.savefig(FIGURE_DIR / "task3_log.png", dpi=150, bbox_inches="tight")
+    _fig
+    return log_results, log_results_synth, to_display_float
 
 
 @app.cell
 def _(mo):
     mo.md("""
-    **Discussion:** TODO
+    **Discussion:** The LoG is implemented as an explicit kernel (truncated at ±3.8σ, zero mean, multiplied by σ² for scale normalisation) and applied with `cv2.filter2D` using `BORDER_REFLECT_101`. Since the responses are signed, they are displayed as $0.5 + 0.5\,x/s$ with a fixed scale $s$, so mid-grey means zero response, bright means positive and dark means negative.
+
+    *Synthetic square.* Each edge produces a pair of bands of opposite sign, one on each side of the intensity step, and the edge itself lies on the zero crossing between them. The bands become wider and smoother as σ grows, because the filter integrates over a larger neighbourhood, and the corners become rounded. The response is strongest at the corners, where the curvature is highest.
+
+    *Mandrill.* At σ = 1 the response is dominated by fur texture and whiskers, which are structures of about the same size as the kernel. At σ = 2 the facial features start becoming more prominent. At σ = 4 the fur has mostly vanished into noise and the response follows the cheek ridges and the outline of the nose. At σ = 8 only blob-like structures remain, such as the eyes and cheeks, which gives a coarse picture where the extrema indicate blobs of size roughly $\sqrt{2}\sigma$.
+
+    *Effect of σ.* Because the kernel is scale-normalised, response amplitudes are comparable across σ, so the differences in the figure reflect which structures are detected, not overall brightness. Small σ locates edges precisely but is sensitive to noise and texture. Large σ gives smooth, connected zero-crossing contours but displaces and merges nearby edges and loses fine detail. Since the zero crossings require no threshold, they form closed contours, but they also appear in flat noisy regions, where the response is weak.
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    ## Approximation of LoG using Difference of Gaussians (DoG)
+    """)
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Difference of Gaussians can be used to approximate the Laplacian of Gaussian and consequently for edge detection, just like its direct calculation.
+
+    $$
+    \sigma_1^2
+    =
+    \sigma^2
+    \frac{k^2-1}{k^2\ln(k^2)}
+    $$
+
+    $$
+    B=
+    \frac{2\sigma_1^2}{\sigma^4}
+    \frac{k^2}{1-k^2}
+    $$
+
+    $$
+    \operatorname{DoG}_\sigma
+    =
+    B\left(G_{\sigma_1}-G_{k\sigma_1}\right)
+    $$
+    """)
+    return
+
+
+@app.cell
+def _(np, offsets):
+    def dog_kernel(sigma, k=1.6, truncate=3.8):
+        x, y = offsets(sigma, truncate)
+        r2 = x**2 + y**2
+
+        sigma1 = sigma * np.sqrt(
+            (k**2 - 1) / (k**2 * np.log(k**2))
+        )
+        sigma2 = k * sigma1
+
+        B = (
+            2 * sigma1**2 / sigma**4
+            * k**2 / (1 - k**2)
+        )
+
+        g1 = np.exp(-r2 / (2 * sigma1**2)) / (
+            2 * np.pi * sigma1**2
+        )
+        g2 = np.exp(-r2 / (2 * sigma2**2)) / (
+            2 * np.pi * sigma2**2
+        )
+
+        dog = B * (g1 - g2)
+
+        # Match the scale normalization of your LoG kernel
+        dog *= sigma**2
+
+        # Correct the discrete kernel's residual mean
+        dog -= dog.mean()
+
+        return dog.astype(np.float32)
+
+    return (dog_kernel,)
+
+
+@app.cell
+def _(
+    FIGURE_DIR,
+    SIGMAS,
+    cv2,
+    dog_kernel,
+    mandrill_img,
+    np,
+    show_grid,
+    synth_img,
+    to_display_float,
+):
+    def apply_dog(img, sigma, k=1.6, border=cv2.BORDER_REFLECT_101):
+        return cv2.filter2D(
+            img.astype(np.float32),
+            cv2.CV_32F,
+            dog_kernel(sigma, k=k),
+            borderType=border
+        )
+
+
+    K = 1.6
+
+    dog_results = {
+        s: apply_dog(mandrill_img, s, k=K)
+        for s in SIGMAS
+    }
+
+    dog_results_synth = {
+        s: apply_dog(synth_img, s, k=K)
+        for s in SIGMAS
+    }
+
+    _scale_m = np.percentile(
+        np.abs(np.stack(list(dog_results.values()))),
+        99.5
+    )
+
+    _scale_s = max(
+        np.abs(v).max()
+        for v in dog_results_synth.values()
+    )
+
+    _titles = [
+        f"σ = {s}, k = {K}, kernel {dog_kernel(s, k=K).shape[0]}×{dog_kernel(s, k=K).shape[0]}"
+        for s in SIGMAS
+    ]
+
+    _rows = [
+        [to_display_float(dog_results[s], _scale_m) for s in SIGMAS],
+        [to_display_float(dog_results_synth[s], _scale_s) for s in SIGMAS]
+    ]
+
+    _fig = show_grid(
+        _rows,
+        titles=_titles,
+        row_labels=["mandrill", "synthetic square"],
+        fontsize=16
+    )
+
+    _fig.savefig(
+        FIGURE_DIR / "task3_dog.png",
+        dpi=150,
+        bbox_inches="tight"
+    )
+
+    _fig
+    return dog_results, dog_results_synth
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Discussion:** The DoG approximates the LoG by subtracting two Gaussians whose widths differ by the factor $k$. We use $k = 1.6$, the value commonly used for a close match, with $\sigma_1$ chosen from the formula above so that the zero crossing of the DoG lies at the same radius $\sqrt{2}\sigma$ as that of the LoG. The kernel is built on the same grid (truncated at ±3.8σ), scaled by σ² like the LoG and corrected for its residual mean, and applied with `cv2.filter2D` and `BORDER_REFLECT_101`.
+
+    The results behave as for the LoG: increasing σ removes fine texture and leaves coarse structures, and the edges of the square appear as bands of opposite sign with a zero crossing in between.
+
+    Advantages of the DoG are that it needs only Gaussian smoothing, which can be done with separable filters, so it is cheaper for large kernels, and that it relates to how a scale-space pyramid is built. The drawback is the extra parameter $k$, which controls the accuracy of the approximation (as $k \to 1$ the DoG approaches the LoG, while for larger $k$ the approximation is coarser).
+    """)
+    return
+
+
+@app.cell
+def _(
+    FIGURE_DIR,
+    SIGMAS,
+    dog_results,
+    dog_results_synth,
+    log_results,
+    log_results_synth,
+    mandrill_img,
+    np,
+    show_grid,
+    synth_img,
+    to_display_float,
+):
+    def compare_log_dog(img, log_res, dog_res, name, percentile=99.5):
+        # shared scale from both responses (not from the difference)
+        scale = np.percentile(
+            np.abs(np.concatenate([v.ravel() for v in (*log_res.values(), *dog_res.values())])),
+            percentile,
+        )
+        diffs = {s: dog_res[s] - log_res[s] for s in SIGMAS}
+
+        rows = [
+            [to_display_float(log_res[s], scale) for s in SIGMAS],
+            [to_display_float(dog_res[s], scale) for s in SIGMAS],
+            [to_display_float(diffs[s], scale) for s in SIGMAS],
+        ]
+        titles = [f"σ = {s}" for s in SIGMAS]
+        fig = show_grid(rows, titles=titles,
+                        row_labels=["LoG", "DoG", "DoG − LoG"], fontsize=16)
+
+        # numbers to go with the picture: how big is the difference relative to the LoG?
+        for s in SIGMAS:
+            rel = np.abs(diffs[s]).max() / np.abs(log_res[s]).max()
+            rms = np.sqrt(np.mean(diffs[s]**2)) / np.sqrt(np.mean(log_res[s]**2))
+            corr = np.corrcoef(log_res[s].ravel(), dog_res[s].ravel())[0, 1]
+            print(f"{name}, σ={s}: max|diff|/max|LoG| = {rel:.3f}, "
+                  f"RMS ratio = {rms:.3f}, corr = {corr:.4f}")
+        return fig
+
+
+    _fig_m = compare_log_dog(mandrill_img, log_results, dog_results, "mandrill")
+    _fig_m.savefig(FIGURE_DIR / "task3_log_vs_dog_mandrill.png", dpi=150, bbox_inches="tight")
+
+    _fig_s = compare_log_dog(synth_img, log_results_synth, dog_results_synth, "square")
+    _fig_s.savefig(FIGURE_DIR / "task3_log_vs_dog_square.png", dpi=150, bbox_inches="tight")
+
+    _fig_m
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Discussion:** The difference images (DoG − LoG, displayed on the same scale as the responses) are close to uniform mid-grey, which means the two filters agree closely. This is confirmed by the numbers: the correlation between the two responses is 0.9991 – 0.9993 for all σ, the RMS of the difference is 0.039 - 0.045 of the RMS of the LoG response, and the maximum difference is 0.035-0.060 of the maximum LoG response (mandrill) and 0.042-0.056 (square).
+
+    The difference is small compared with the response itself, so for edge detection by zero crossings the two are practically interchangeable, and the DoG is a good approximation of the LoG.
     """)
     return
 
