@@ -1,6 +1,6 @@
 # VIP Assignment 2: Filtering and edge detection
 
-Christian Ainis (bwp179), Valerio Siniscalco (tdz504), Pavel Dohnal (gbd380), Lennart Moritz Reh (rqj141)
+Christian Ainis (bwp179), Valerio Siniscalco (tdz504), Pavel Dohnal (gbd830), Lennart Moritz Reh (rqj141)
 
 `assignment2.py` is the main file. It reproduces all results and figures in the report and has one section per task: truncation of the 1D Gaussian and its derivatives, Gaussian filtering, gradient magnitude, Laplacian-Gaussian filtering and Canny edge detection. It is a [marimo](https://docs.marimo.io/) notebook stored as plain Python.
 
