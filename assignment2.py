@@ -23,7 +23,10 @@ def _(mo):
 
     Group members (name, KU username):
 
-    - TODO
+    - Christian Ainis (bwp179)
+    - Valerio Siniscalco (tdz504)
+    - TODO: fourth member
+    - Lennart Moritz Reh (rqj141)
 
     Library routines used, with their parameters, are listed in each section.
     """)
@@ -354,8 +357,12 @@ def _(
 
 @app.cell
 def _(mo):
-    mo.md("""
-    **Discussion:** TODO
+    mo.md(r"""
+    **Discussion:** On the mandrill (top row), increasing $\sigma$ removes increasingly large structures: the fine fur texture fades at $\sigma = 1$–$2$, the cheek ridges blur at $\sigma = 4$, and at $\sigma = 8$ only coarse shapes such as the eyes, nose and bright cheeks remain. Since each pixel is averaged over a radius of $3\sigma$, structures much smaller than this are averaged away. On the square (bottom row), the sharp edges become ramps whose width grows with $\sigma$, and the corners round off.
+
+    Because the kernel sums to 1, the brightness of uniform regions is preserved. Along the image border, however, a dark frame appears that grows with $\sigma$: zero padding pulls the average down, to about half at a straight border and about a quarter in the corners, which is clearly visible on the light background of the square. Mirroring the image at the border would avoid this.
+
+    In the broader picture, Gaussian filtering acts as a low-pass filter, with $\sigma$ as the scale parameter that determines which structures are kept. As $\sigma$ grows, details disappear gradually and in order, a scale-space property unique to the Gaussian. This comes with a trade-off: stronger smoothing suppresses more noise and fine detail, but also blurs edges and merges nearby structures. Since the scale of the relevant structures is not known in advance, the following tasks analyse gradients and the Laplacian at several values of $\sigma$, building on the same Gaussian smoothing.
     """)
     return
 
