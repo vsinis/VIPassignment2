@@ -227,12 +227,12 @@ Since the difference is small compared with the response, the two filters are pr
 
 \begin{figure}[htbp]
     \centering
-    \includegraphics[width=0.60\linewidth]{final_report_canny.png}
+    \includegraphics[width=0.58\linewidth]{final_report_canny.png}
     \caption{Comparison of Canny edge maps with and without Gaussian smoothing (\(\sigma=2\)). Columns show threshold pairs \((25,100)\), \((50,100)\), and \((75,100)\). All results use a Sobel aperture size of 3 and L1 gradient magnitude.}
     \label{fig:canny-results}
 \end{figure}
 
-Canny edge detection was implemented using the \texttt{cv2.Canny()} function available from OpenCV rather than from scratch, as allowed by the assignment instructions. The implementation uses image gradients to identify potential edges, followed by non-maximum suppression and hysteresis thresholding. Gaussian smoothing was additionally applied as a preprocessing step to reduce noise and unwanted edge responses before edge detection.
+Canny edge detection was implemented using the \texttt{cv2.Canny()} function available from OpenCV rather than from scratch, as allowed by the assignment instructions. The implementation uses image gradients to identify potential edges, followed by non-maximum suppression and hysteresis thresholding.
 
 Various parameters were investigated to understand their impact. The hysteresis thresholds classify gradient responses as strong, weak or non-edges, with weak edges retained only when connected to strong edges. Lower thresholds preserve more details but can also introduce unwanted responses, so different threshold values and lower-to-upper ratios were explored. The Sobel aperture size determines the kernel used to calculate image gradients. Aperture sizes of 3, 5 and 7 produced relatively similar results after adjusting the thresholds, although the 7x7 aperture removed some finer edges around the nose. The \texttt{L2gradient} parameter determines how gradient magnitude is calculated. L1 and L2 produced very similar edge maps after adjusting the thresholds, suggesting that the choice had limited impact. Finally, Gaussian smoothing was investigated using different values of \(\sigma\), with the kernel size adjusted accordingly. Since \texttt{cv2.Canny()} does not include Gaussian smoothing as a parameter, it was applied separately before edge detection. Increasing \(\sigma\) progressively suppressed fine details and weaker edges, particularly in the fur, but larger values (\(\sigma=4\) and \(\sigma=8\)) also removed potentially relevant details.
 
