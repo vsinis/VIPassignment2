@@ -1,6 +1,6 @@
 \documentclass[11pt,a4paper]{article}
 
-\usepackage[margin=2cm]{geometry}
+\usepackage[margin=1.8cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{amsmath}
@@ -12,7 +12,7 @@
 
 \graphicspath{{figures/}}
 
-\title{Vision and Image Processing\\Assignment 2: Filtering and edge detection}
+\title{Vision and Image Processing: Filtering and edge detection}
 \author{
   Christian Ainis (bwp179) \and
   Valerio Siniscalco (tdz504) \and
@@ -181,7 +181,6 @@ the gradient response and make the Laplacian kernel no longer sum to zero.
 On the mandrill, $\sigma = 1$ responds mostly to fur and whiskers, while at $\sigma = 8$ mainly the contours of the facial features remain, because details that are thin compared with $\sigma$ are averaged away. On the square, the response is a ring along the edge that widens with $\sigma$, with rounder corners. Its maximum roughly halves each time $\sigma$ doubles (0.218, 0.117, 0.059, 0.030), since smoothing spreads the same brightness jump over a longer distance. The choice of $\sigma$ is a trade-off: small values locate fine edges precisely but respond to texture, and large values keep the main shapes but lose detail and precision.
 
 
-\newpage
 \section{Laplacian-Gaussian filtering}
 % LoG or difference of Gaussians for sigma = 1, 2, 4, 8, what can be seen and
 % how the results differ.
@@ -197,7 +196,8 @@ Responses are signed, so they are displayed as $0.5+0.5\,x/s$ with a fixed scale
 % \subsection{LoG results}
 \begin{figure}[h!]
   \centering
-  \includegraphics[width=0.86\textwidth]{task3_log.png}
+  \includegraphics[width=0.64
+  \textwidth]{task3_log.png}
   \caption{LoG response for $\sigma=1,2,4,8$ (columns) on the mandrill (top) and the synthetic square (bottom). Mid-grey is zero response.}
   \label{fig:log}
 \end{figure}
@@ -209,7 +209,7 @@ Small $\sigma$ localises edges precisely but responds to texture and noise; larg
 % \subsection{DoG as an approximation of the LoG}
 \begin{figure}[h!]
   \centering
-  \includegraphics[width=0.66\textwidth]{task3_log_vs_dog_mandrill.png}
+  \includegraphics[width=0.60\textwidth]{task3_log_vs_dog_mandrill.png}
   \caption{Mandrill: LoG (top), DoG with $k=1.6$ (middle) and their difference DoG$-$LoG (bottom), all on the same display scale.}
   \label{fig:dog}
 \end{figure}
@@ -219,9 +219,6 @@ Quantitatively, for both images and all $\sigma$ the correlation between the two
 These values barely depend on $\sigma$, so the remaining $\approx4\,\%$ is a systematic property of the $k=1.6$ approximation rather than a sampling effect at small $\sigma$.
 Since the difference is small compared with the response, the two filters are practically interchangeable for zero-crossing edge detection. The DoG's drawback is the extra parameter $k$ (as $k\to1$ it converges to the LoG), and its advantage is that it needs only Gaussian smoothing, which can be made separable.
 
-
-
-\newpage
 \section{Canny edge detection}
 % Parameters and their impact, the chosen values, the result and its description.
 
