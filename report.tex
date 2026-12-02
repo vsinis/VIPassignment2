@@ -8,6 +8,7 @@
 \usepackage{subcaption}
 \usepackage{booktabs}
 \usepackage{hyperref}
+\usepackage{float}
 
 \graphicspath{{figures/}}
 
@@ -29,6 +30,12 @@
 \section{Implementation}
 % Libraries and routines used, with parameters (filter size, truncation at
 % about 3.0, 3.4 and 3.8 sigma), and the test images.
+We use Python with NumPy, SciPy, OpenCV and Matplotlib; the routines and parameters are
+given in each section. The test images are \texttt{mandrill.jpg} ($512 \times 512$,
+greyscale) and a synthetic dark square (0.2) on a light background (0.8,
+$255 \times 255$). Grey values are in $[0, 1]$, except for Canny, which uses 8-bit values
+(0--255).
+
 \subsection*{Verifying the truncation limits ($\pm 3.0\sigma$, $\pm 3.4\sigma$, $\pm 3.8\sigma$)}
 
 Since the Gaussian $g(x) = e^{-x^2/(2\sigma^2)}$ is never zero, an exact filter would
@@ -70,66 +77,99 @@ the gradient response and make the Laplacian kernel no longer sum to zero.
   \label{fig:truncation}
 \end{figure}
 
-\newpage
- \section{Gaussian filtering}
 
-Gaussian filtering is a smoothing technique whose kernel weights follow a Gaussian, so
-that every pixel is replaced by a weighted average of its surrounding pixels, with
-$\sigma$ setting how far this average reaches. It is applied as a discrete convolution,
-in which the kernel is slid over the image and, for each pixel, the product sum of the
-surrounding pixels and the respective kernel weights is calculated.
+  \section{Gaussian filtering}
 
-Instead of relying on OpenCV directly, we implemented the filter ourselves, building it
-up from 1D to 2D. A 1D kernel sampled from $g(x) = e^{-x^2/(2\sigma^2)}$, truncated at
-$r = \lceil 3\sigma \rceil$ (Figure~\ref{fig:truncation}) and normalized to sum to 1, is
-slid along each row and then each column of the result with zero padding, which equals
-convolving with the 2D Gaussian since $G = g_x * g_y$ and convolution is associative;
-as a second version, we built $G(x,y) = g(x)\,g(y)$ from the 1D kernel and slid it over
-the image directly. Both agree with each other and with \texttt{cv2.GaussianBlur}
-(\texttt{ksize} $= 2r+1$, \texttt{sigmaX} $= \sigma$, \texttt{BORDER\_CONSTANT}) to
-within $10^{-15}$, while the separable version needs $2(2r+1)$ instead of $(2r+1)^2$
-multiplications per pixel.
+  % 1. What and why
+  A linear, shift-invariant filter computes every output pixel from the same weighted
+  neighbourhood, which is a discrete convolution of the image $I$ with a kernel $h$:
+  \[
+    R(x,y) = (I * h)(x,y) = \sum_{u,v} I(u,v)\, h(x-u,\, y-v).
+  \]
+  Unlike correlation, convolution flips the kernel, but for symmetric kernels the two
+  are identical. The standard smoothing kernel is the Gaussian
+  $G(x,y;\sigma) = \frac{1}{2\pi\sigma^2} e^{-(x^2+y^2)/(2\sigma^2)}$, whose single
+  parameter $\sigma$ sets the scale. It is the natural limit of local averaging:
+  convolving a box filter with itself again and again converges to a Gaussian, which,
+  unlike the box filter, suppresses high frequencies without ringing artefacts.
+  Smoothing reduces noise and is the first step before estimating derivatives and edges.
 
-\begin{figure}[ht]
-  \centering
-  \includegraphics[width=\linewidth]{task1_gaussian.png}
-  \caption{Gaussian filtering of the mandrill (top) and a synthetic square (bottom) with
-  our separable implementation for $\sigma = 1, 2, 4, 8$ pixels (kernel truncated at
-  $\pm 3\sigma$, zero padding). All panels share the same grey scale $[0, 1]$.}
-  \label{fig:task1}
-\end{figure}
+  % 2. Implementation
+  Instead of relying on OpenCV, we implemented the filter ourselves, building it up from
+  1D to 2D. The 1D kernel is sampled from $g(x) = e^{-x^2/(2\sigma^2)}$, truncated at
+  $r = \lceil 3\sigma \rceil$ (Figure~\ref{fig:truncation}) and divided by its sum, so the
+  weights sum exactly to 1 despite the truncation and flat regions keep their brightness.
+  It is slid along each row and then along each column of the result, with zero padding.
+  Since the 2D kernel is the outer product $G = g\,g^{T}$ (as in Assignment~1), these two
+  1D passes equal one full 2D convolution; as a second version, we also slid $G$ over the
+  image directly. Both versions strictly compute a correlation, as the kernel is not
+  flipped, which equals a convolution because the Gaussian is symmetric.
 
-On the mandrill (Figure~\ref{fig:task1}, top), increasing $\sigma$ removes increasingly
-large structures: the fine fur texture fades at $\sigma = 1$--$2$, the cheek ridges blur
-at $\sigma = 4$, and at $\sigma = 8$ only coarse shapes such as the eyes, nose and bright
-cheeks remain. Since each pixel is averaged over a radius of $3\sigma$, structures much
-smaller than this are averaged away. On the square (bottom), the sharp edges become
-ramps whose width grows with $\sigma$, and the corners round off.
+  % 3. What can be seen and why
+  \begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{task1_gaussian.png}
+    \caption{Gaussian filtering of the mandrill (top) and a synthetic square (bottom) with
+    our separable implementation for $\sigma = 1, 2, 4, 8$ pixels (kernel truncated at
+    $\pm 3\sigma$, zero padding). All panels share the same grey scale $[0, 1]$.}
+    \label{fig:task1}
+  \end{figure}
 
-Because the kernel sums to 1, the brightness of uniform regions is preserved. Along the
-image border, however, a dark frame appears that grows with $\sigma$: zero padding pulls
-the average down, to about half at a straight border and about a quarter in the corners,
-which is clearly visible on the light background of the square. Mirroring the image at
-the border would avoid this.
+  The more $\sigma$ increases, the more details disappear (Figure~\ref{fig:task1}). On the
+  mandrill, the fine fur texture is mostly gone by $\sigma = 1$--$2$, the ridges on the
+  cheeks become indistinct at $\sigma = 4$, and at $\sigma = 8$ only the eyes, the nose and
+  the bright cheeks remain. Each pixel becomes a weighted average of its neighbourhood out
+  to about $3\sigma$, so anything much smaller than that is averaged out. The square shows
+  the same effect on one clean edge: the sharp jump becomes a ramp that widens with
+  $\sigma$, and the corners round off. Along the border, a dark frame grows with $\sigma$,
+  because part of the kernel lands on the zero padding and pulls the average down, to
+  roughly half along a straight edge and a quarter in the corners; mirroring the image at
+  the border would avoid this.
 
-In the broader picture, Gaussian filtering acts as a low-pass filter, with $\sigma$ as
-the scale parameter that determines which structures are kept. As $\sigma$ grows,
-details disappear gradually and in order, a scale-space property unique to the
-Gaussian. This comes with a trade-off: stronger smoothing suppresses more noise and
-fine detail, but also blurs edges and merges nearby structures. Since the scale of the
-relevant structures is not known in advance, the following tasks analyse gradients and
-the Laplacian at several values of $\sigma$, building on the same Gaussian smoothing.
+  % 4. Comparison table
+  \begin{table}[H]
+    \centering
+    \small
+    \begin{tabular}{rr rr rrr rr}
+      \toprule
+      & & \multicolumn{2}{c}{Mult.\ per pixel} & \multicolumn{3}{c}{Time} &
+        \multicolumn{2}{c}{Max.\ difference to separable} \\
+      \cmidrule(lr){3-4} \cmidrule(lr){5-7} \cmidrule(lr){8-9}
+      $\sigma$ & Kernel & Separable & 2D & Separable & 2D & OpenCV & 2D & OpenCV \\
+      \midrule
+      1 & $7\times7$   & 14 & 49   & 1.77\,s & 1.12\,s & 2.7\,ms  & $4.4\cdot10^{-16}$ & $6.7\cdot10^{-16}$ \\
+      2 & $13\times13$ & 26 & 169  & 1.76\,s & 1.16\,s & 1.2\,ms  & $4.4\cdot10^{-16}$ & $5.6\cdot10^{-16}$ \\
+      4 & $25\times25$ & 50 & 625  & 1.77\,s & 1.33\,s & 2.7\,ms  & $3.3\cdot10^{-16}$ & $4.4\cdot10^{-16}$ \\
+      8 & $49\times49$ & 98 & 2401 & 1.74\,s & 1.75\,s & 11.2\,ms & $3.3\cdot10^{-16}$ & $7.8\cdot10^{-16}$ \\
+      \bottomrule
+    \end{tabular}
+    \caption{Our separable filter compared with our direct 2D convolution and
+    \texttt{cv2.GaussianBlur} (\texttt{ksize} $= 2r+1$, \texttt{sigmaX} $= \sigma$,
+    \texttt{BORDER\_CONSTANT}) on the mandrill. Times are from a single run and vary
+    between runs; the other columns are exact.}
+    \label{tab:comparison}
+  \end{table}
 
-% Example figure; the file goes in figures/.
-% \begin{figure}[ht]
-%   \centering
-%   \includegraphics[width=\linewidth]{gaussian.png}
-%   \caption{Gaussian filtering of mandrill.jpg with $\sigma = 1, 2, 4, 8$.}
-%   \label{fig:gaussian}
-% \end{figure}
+  All three versions give the same result up to floating-point rounding ($<10^{-15}$,
+  Table~\ref{tab:comparison}), so the filter can be built from scratch without losing
+  accuracy. The separable version needs only $2(2r+1)$ instead of $(2r+1)^2$
+  multiplications per pixel, a gap that grows with $\sigma$, yet in pure Python it is not
+  faster: its time stays at about 1.75\,s for every $\sigma$, because the overhead of
+  looping over every pixel dominates, not the arithmetic. OpenCV does the same work in
+  milliseconds, roughly a thousand times faster, as it runs compiled, vectorized code that
+  also filters separably; the saving in operations only pays off once this overhead is gone.
 
+  % 5. Bigger picture
+  Overall, Gaussian filtering is a low-pass filter: it keeps coarse, slowly changing
+  structures and removes fine detail and noise, with $\sigma$ deciding which size survives.
+  In Assignment~1 we showed that the Gaussian with $t = \sigma^2$ satisfies the heat
+  equation $\partial f/\partial t = \tfrac{1}{2}\,\partial^2 f/\partial x^2$, so blurring
+  with a growing $\sigma$ behaves like heat spreading out: structures only flatten and
+  fade, from smallest to largest, and no new ones appear, which makes the Gaussian the
+  basis of scale-space analysis. The price is that more smoothing also blurs edges and
+  merges nearby structures. As no single $\sigma$ suits every structure, the next tasks
+  compute the gradient magnitude and the Laplacian at $\sigma = 1, 2, 4$ and $8$.
 
-\newpage
 
 \section{Gradient magnitude}
 
