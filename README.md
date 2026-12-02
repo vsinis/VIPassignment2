@@ -29,6 +29,7 @@ The timings in the Gaussian filter comparison vary between runs and machines.
 ## Files
 
 - `assignment2.py`: the code
+- `assignment2_notebook.pdf`: the notebook exported to PDF, with code, text and results
 - `images/`: the test images `mandrill.jpg` and `peppers.jpg` from Absalon; the results use the mandrill and a synthetic square created in the code
 - `figures/`: the figures saved by the code
 - `requirements.txt`: the required libraries
