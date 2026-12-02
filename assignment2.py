@@ -25,7 +25,7 @@ def _(mo):
 
     - Christian Ainis (bwp179)
     - Valerio Siniscalco (tdz504)
-    - TODO: fourth member
+    - Pavel Dohnal (gbd380)
     - Lennart Moritz Reh (rqj141)
 
     Library routines used, with their parameters, are listed in each section.
@@ -177,6 +177,7 @@ def _(CUTOFFS, gauss, gauss_d1, gauss_d2, mo, np):
         _rows.append(_row)
 
     mo.ui.table(_rows, selection=None)
+    return
 
 
 @app.cell(hide_code=True)
@@ -190,6 +191,7 @@ def _(mo):
 
     At the recommended cut-offs all the three curves have dropped to a similar level of about 1-2% of their peak, with $g$ at 1.11 % ($3\sigma$), $g'$ at 1.73 % ($3.4\sigma$) and $g''$ at 0.98 % ($3.8\sigma$). The three values at the respective $\sigma$ therefore follow the same accuracy criterion, with the cut-off placed further out for the derivatives because their tails decay more slowly. Truncating the derivatives too early would reduce the gradient response and make the Laplacian kernel no longer sum to zero, so flat image regions would give a non-zero response.
     """)
+    return
 
 
 @app.cell(hide_code=True)
@@ -207,6 +209,7 @@ def _(mo):
     mo.md(r"""
     ### Gaussian filtering: separable 1D convolution with zero padding
     """)
+    return
 
 
 @app.cell
@@ -247,6 +250,7 @@ def _(mo):
     mo.md(r"""
     ### Gaussian filtering: direct 2D convolution with zero padding
     """)
+    return
 
 
 @app.cell
@@ -321,6 +325,7 @@ def _(
         })
 
     mo.ui.table(comparison_rows, selection=None)
+    return
 
 
 @app.cell
@@ -352,7 +357,8 @@ def _(
     _report_fig.savefig(FIGURE_DIR / "task1_gaussian.png", dpi=150, bbox_inches="tight")
 
     show_grid([_filtered_images, _synth_images], titles=_filtered_titles, row_labels=["mandrill", "synthetic square"],
-              title="Task 1: Gaussian filtering with our separable filter", dpi=72, fontsize=16) # fontsize: size of all text in the figure
+              title="Task 1: Gaussian filtering with our separable filter", dpi=72, fontsize=16)
+    return
 
 
 @app.cell
@@ -410,6 +416,7 @@ def _(FIGURE_DIR, SIGMAS, gradient_magnitude, mandrill_img, plt, synth_img):
     _fig.tight_layout()
     _fig.savefig(FIGURE_DIR / "gradient.png", dpi=150)
     _fig
+    return
 
 
 @app.cell
@@ -426,16 +433,79 @@ def _(mo):
 def _(mo):
     mo.md("""
     ## 3. Laplacian-Gaussian filtering
+    """)
+    return
 
-    May be implemented as a difference of Gaussians. Use σ = 1, 2, 4, 8 pixels
-    and explain what can be seen and how the results differ.
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    We define a function that creates explicit kernels that contain values of 2D Laplacian of a Gaussian. We parametrize the truncation to establish an appropriate kernel size based on sigma used.
     """)
     return
 
 
 @app.cell
-def _():
-    # TODO
+def _(np):
+    def offsets(sigma, truncate):
+        half = int(np.ceil(truncate * sigma))
+        ax = np.arange(-half, half + 1, dtype=np.float64)
+        return np.meshgrid(ax, ax)          # x, y in pixels
+
+    def log_kernel(sigma, truncate=3.8):
+        x, y = offsets(sigma, truncate)
+        r2 = x**2 + y**2
+        k = (r2 - 2 * sigma**2) / (2 * np.pi * sigma**6) * np.exp(-r2 / (2 * sigma**2))
+        k -= k.mean()                                    # sums to 0
+        return (k * sigma**2).astype(np.float32)         # scale-normalized
+
+
+    return (log_kernel,)
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    To check whether we succeeded with saving the values of a laplacian inside a kernel, we plot values along one of dimensions for different sigmas (luckily, the dimensions share exactly the same parametrization). What we are looking for is:
+
+    - **Shape:** a negative dip at the center, surrounded by a positive ring (an inverted "Mexican hat").
+    - **Zero crossings** at about ±√2·σ pixels (≈ ±1.4, ±2.8, ±5.7, ±11.3), where the curve passes through zero.
+    - **Tails:** the curve flattens to about 0 at the ends of the kernel. This confirms that the 3.8σ truncation cuts off only negligible values.
+    - **Scaling with σ:** the shape is the same for every σ, but stretched in x. The kernel for σ = 8 is 8 times wider than for σ = 1, and its center dip is shallower (≈ −1/(πσ²) with our σ² normalization).
+    - **Discretization:** for σ = 1 the kernel has only 9 samples, so the curve is coarse.
+    """)
+    return
+
+
+@app.cell
+def _(SIGMAS, log_kernel, np, plt):
+    _fig, _axes = plt.subplots(1, 4, figsize=(14, 3))
+    for _ax, _s in zip(_axes, SIGMAS):
+        _k = log_kernel(_s)
+        _c = _k.shape[0] // 2
+        _ax.plot(np.arange(-_c, _c + 1), _k[_c, :])
+        _ax.axhline(0, color="gray", lw=0.5)
+        _ax.set_title(f"σ = {_s}")
+    _fig
+    return
+
+
+@app.cell
+def _(SIGMAS, cv2, log_kernel, mandrill_img):
+    def apply_log(img, sigma, border=cv2.BORDER_REFLECT):
+        return cv2.filter2D(img, cv2.CV_32F, log_kernel(sigma), borderType=border)
+
+    log_results = {s: apply_log(mandrill_img, s) for s in SIGMAS}
+    return (log_results,)
+
+
+@app.cell
+def _(SIGMAS, log_results, mo, np):
+    def to_display(x, scale):
+        return (np.clip(0.5 + 0.5 * x / scale, 0, 1) * 255).astype(np.uint8)
+    
+    shared = max(np.abs(v).max() for v in log_results.values()) 
+    mo.hstack([mo.image(to_display(log_results[s], shared), width=300) for s in SIGMAS])
     return
 
 
