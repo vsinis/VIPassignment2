@@ -30,6 +30,12 @@
 \section{Implementation}
 % Libraries and routines used, with parameters (filter size, truncation at
 % about 3.0, 3.4 and 3.8 sigma), and the test images.
+We use Python with NumPy, SciPy, OpenCV and Matplotlib; the routines and parameters are
+given in each section. The test images are \texttt{mandrill.jpg} ($512 \times 512$,
+greyscale) and a synthetic dark square (0.2) on a light background (0.8,
+$255 \times 255$). Grey values are in $[0, 1]$, except for Canny, which uses 8-bit values
+(0--255).
+
 \subsection*{Verifying the truncation limits ($\pm 3.0\sigma$, $\pm 3.4\sigma$, $\pm 3.8\sigma$)}
 
 Since the Gaussian $g(x) = e^{-x^2/(2\sigma^2)}$ is never zero, an exact filter would
