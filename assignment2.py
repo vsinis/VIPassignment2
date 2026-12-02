@@ -45,6 +45,8 @@ def _(mo):
 @app.cell
 def _(Path, cv2, np):
     IMAGE_DIR = Path(__file__).parent / "images"
+    FIGURE_DIR = Path(__file__).parent / "figures"  # the report figures are saved here
+    FIGURE_DIR.mkdir(exist_ok=True)
 
 
     def load_gray(name):
@@ -57,7 +59,7 @@ def _(Path, cv2, np):
 
     mandrill_img = load_gray("mandrill.jpg")
     print(mandrill_img.shape)
-    return (mandrill_img,)
+    return FIGURE_DIR, mandrill_img
 
 
 @app.cell
@@ -120,7 +122,7 @@ def _(mo):
 
 
 @app.cell
-def _(np, plt):
+def _(FIGURE_DIR, np, plt):
     # Gaussian with sigma = 1 (unnormalised, peak = 1), adapted from the first VIP assignment; every other sigma gives
     # the same curve stretched in x, so truncation at k*sigma behaves the same for all sigma.
     def gauss(x):
@@ -153,6 +155,7 @@ def _(np, plt):
     _ax.set_title(r"1D Gaussian $g$ and its derivatives $g'$, $g''$ with truncation points ($\sigma = 1$)")
     _ax.legend()
     _ax.grid(alpha=0.2)
+    _fig.savefig(FIGURE_DIR / "truncation.png", dpi=200, bbox_inches="tight")
     _fig
     return CUTOFFS, gauss, gauss_d1, gauss_d2
 
@@ -319,6 +322,7 @@ def _(
 
 @app.cell
 def _(
+    FIGURE_DIR,
     SIGMAS,
     gaussian_filter_2d,
     gaussian_kernel_1d,
@@ -339,6 +343,10 @@ def _(
         _filtered_images.append(gaussian_filter_2d(mandrill_img, _sigma)) # apply our separable Gaussian filter to the mandrill
         _synth_images.append(gaussian_filter_2d(synth_img, _sigma)) # and to the synthetic square, with the same sigma
         _filtered_titles.append(f"σ = {_sigma}, kernel {_kernel_size}×{_kernel_size}") # label with sigma and the kernel size
+
+    # the report figure has no title, since the caption gives it
+    _report_fig = show_grid([_filtered_images, _synth_images], titles=_filtered_titles, row_labels=["mandrill", "synthetic square"], fontsize=16)
+    _report_fig.savefig(FIGURE_DIR / "task1_gaussian.png", dpi=150, bbox_inches="tight")
 
     show_grid([_filtered_images, _synth_images], titles=_filtered_titles, row_labels=["mandrill", "synthetic square"],
               title="Task 1: Gaussian filtering with our separable filter", dpi=72, fontsize=16) # fontsize: size of all text in the figure
@@ -378,7 +386,7 @@ def _(np):
 
 
 @app.cell
-def _(SIGMAS, gradient_magnitude, mandrill_img, plt, synth_img):
+def _(FIGURE_DIR, SIGMAS, gradient_magnitude, mandrill_img, plt, synth_img):
     # gradient magnitude for each sigma: mandrill in the top row, synthetic square in the bottom row
     # each image is divided by its own maximum for display; the true maximum is printed and shown in the title
     _fig, _axes = plt.subplots(2, len(SIGMAS), figsize=(4 * len(SIGMAS), 8.6))
@@ -393,7 +401,7 @@ def _(SIGMAS, gradient_magnitude, mandrill_img, plt, synth_img):
             _ax.set_yticks([])
         _axes[_row, 0].set_ylabel(_name, fontsize=18)
     _fig.tight_layout()
-    _fig.savefig("figures/gradient.png", dpi=150)
+    _fig.savefig(FIGURE_DIR / "gradient.png", dpi=150)
     _fig
 
 
@@ -715,7 +723,7 @@ def _(canny_gray, cv2, np, plt):
 
 
 @app.cell
-def _(canny_gray, cv2, plt):
+def _(FIGURE_DIR, canny_gray, cv2, plt):
     # Final report: comparing Canny with and without Gaussian smoothing
 
     final_report_thresholds = [(25, 100), (50, 100), (75, 100)]
@@ -782,6 +790,7 @@ def _(canny_gray, cv2, plt):
             )
             final_report_ax.axis("off")
 
+    final_report_fig.savefig(FIGURE_DIR / "final_report_canny.png", dpi=300, bbox_inches="tight")
     plt.show()
     return
 

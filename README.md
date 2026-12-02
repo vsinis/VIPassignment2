@@ -46,11 +46,11 @@ To use the environment from an editor, select the interpreter at `.venv/bin/pyth
 - Run `git pull --rebase` before you start and before you push. Commit small changes and push often.
 - Each person works on their own task in `assignment2.py`: Gaussian filtering, gradient magnitude, Laplacian-Gaussian, Canny. The 1D kernel plots and the shared setup cell are changed only after telling the others.
 - Edit `report.tex` only in Overleaf, never locally. Overleaf syncs with this repository through its GitHub menu: pull there before writing and push when done.
-- Save every figure used in the report to `figures/` with `plt.savefig` and commit it, so Overleaf can include it after a pull.
+- Save every figure used in the report to `figures/` with `fig.savefig(FIGURE_DIR / "name.png")` (`FIGURE_DIR` is defined in the shared setup cell) and commit it, so Overleaf can include it after a pull.
 - Work directly on `main`.
 
 ## Adding a package
 
 Add it to `requirements.txt` with a minimum version, such as `pandas>=2.0`, and commit the file; the others run `pip install -r requirements.txt` again.
 
-Installed packages: numpy, scipy, matplotlib, scikit-image, opencv-python-headless, marimo.
+Required packages, as in `requirements.txt`: numpy>=1.26, scipy>=1.11 (the `radius` argument of `gaussian_filter` needs at least 1.10), matplotlib>=3.8, scikit-image>=0.22, opencv-python-headless>=4.8, marimo>=0.9.
