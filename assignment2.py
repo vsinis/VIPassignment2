@@ -544,7 +544,7 @@ def _(
 
 @app.cell(hide_code=True)
 def _(mo):
-    mo.md("""
+    mo.md(r"""
     **Discussion:** The LoG is implemented as an explicit kernel (truncated at ±3.8σ, zero mean, multiplied by σ² for scale normalisation) and applied with `cv2.filter2D` using `BORDER_REFLECT_101`. Since the responses are signed, they are displayed as $0.5 + 0.5\,x/s$ with a fixed scale $s$, so mid-grey means zero response, bright means positive and dark means negative.
 
     *Synthetic square.* Each edge produces a pair of bands of opposite sign, one on each side of the intensity step, and the edge itself lies on the zero crossing between them. The bands become wider and smoother as σ grows, because the filter integrates over a larger neighbourhood, and the corners become rounded. The response is strongest at the corners, where the curvature is highest.
@@ -1087,13 +1087,14 @@ def _(FIGURE_DIR, canny_gray, cv2, gaussian_smoothing, plt):
     final_report_smoothing_levels = [0, 2]
 
     # Create a grid with an additional column for row labels
-    final_report_fig = plt.figure(figsize=(11, 5.5), dpi=150)
+    final_report_fig = plt.figure(figsize=(11, 7.3), dpi=150)
 
     final_report_grid = final_report_fig.add_gridspec(
         2, 4,
-        width_ratios=[0.18, 1, 1, 1],
-        wspace=0.12,
-        hspace=0.15
+        width_ratios=[0.1, 1, 1, 1],
+        wspace=0.03,
+        hspace=0.03,
+        left=0, right=1, bottom=0, top=0.95
     )
 
     for final_report_row, final_report_sigma in enumerate(
@@ -1107,10 +1108,11 @@ def _(FIGURE_DIR, canny_gray, cv2, gaussian_smoothing, plt):
         final_report_label_ax.text(
             0.5, 0.5,
             "No smoothing" if final_report_sigma == 0
-            else r"Gaussian" + "\n" + r"$\sigma=2$",
+            else r"Gaussian, $\sigma=2$",
             ha="center",
             va="center",
-            fontsize=10,
+            rotation=90,
+            fontsize=16,
             fontweight="bold"
         )
 
@@ -1137,17 +1139,13 @@ def _(FIGURE_DIR, canny_gray, cv2, gaussian_smoothing, plt):
             )
 
             final_report_ax.imshow(final_report_edges, cmap="gray")
-            final_report_ax.set_title(
-                f"({final_report_low}, {final_report_high})",
-                fontsize=11,
-                pad=5
-            )
+            if final_report_row == 0:  # the columns share their thresholds
+                final_report_ax.set_title(
+                    f"({final_report_low}, {final_report_high})",
+                    fontsize=18,
+                    pad=5
+                )
             final_report_ax.axis("off")
-
-    final_report_fig.suptitle(
-        "Final Canny Edge Detection: Thresholds and Gaussian Smoothing",
-        fontsize=13
-    )
 
     final_report_fig.savefig(
         FIGURE_DIR / "final_report_canny.png",
