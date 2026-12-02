@@ -14,7 +14,7 @@
 \title{Vision and Image Processing\\Assignment 2: Filtering and edge detection}
 \author{
   Christian Ainis (bwp179) \and
-  Name (KU username) \and
+  Valerio Siniscalco (tdz504) \and
   Name (KU username) \and
   Lennart Moritz Reh (rqj141)
 }
@@ -132,8 +132,17 @@ the Laplacian at several values of $\sigma$, building directly on this filter.
 \newpage
 
 \section{Gradient magnitude}
-% Gaussian derivatives for sigma = 1, 2, 4, 8, what can be seen and how the
-% results differ.
+
+{\sloppy The gradient magnitude $\sqrt{L_x^2 + L_y^2}$ was computed with \texttt{scipy.ndimage.\allowbreak gaussian\_filter}, using \texttt{order=(0, 1)} for $L_x$ and \texttt{order=(1, 0)} for $L_y$, kernels truncated at $\pm 3.4\sigma$ and mirrored borders (\texttt{mode=\textquotedbl mirror\textquotedbl}). Each image in Figure~\ref{fig:gradient} is divided by its own maximum, given in its title.\par}
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]{gradient.png}
+    \caption{Gradient magnitude with Gaussian derivatives for \(\sigma = 1, 2, 4, 8\) on the mandrill (top) and the synthetic square (bottom). Each image is divided by its own maximum, given in its title.}
+    \label{fig:gradient}
+\end{figure}
+
+On the mandrill, $\sigma = 1$ responds mostly to fur and whiskers, while at $\sigma = 8$ mainly the contours of the facial features remain, because details that are thin compared with $\sigma$ are averaged away. On the square, the response is a ring along the edge that widens with $\sigma$, with rounder corners. Its maximum roughly halves each time $\sigma$ doubles (0.218, 0.117, 0.059, 0.030), since smoothing spreads the same brightness jump over a longer distance. The choice of $\sigma$ is a trade-off: small values locate fine edges precisely but respond to texture, and large values keep the main shapes but lose detail and precision.
 
 
 \newpage

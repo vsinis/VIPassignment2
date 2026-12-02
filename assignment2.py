@@ -399,8 +399,10 @@ def _(SIGMAS, gradient_magnitude, mandrill_img, plt, synth_img):
 
 @app.cell
 def _(mo):
-    mo.md("""
-    **Discussion:** TODO
+    mo.md(r"""
+    **Discussion:** The gradient magnitude $\sqrt{L_x^2 + L_y^2}$ was computed with `scipy.ndimage.gaussian_filter`, using `order=(0, 1)` for $L_x$ and `order=(1, 0)` for $L_y$, kernels truncated at $\pm 3.4\sigma$ and mirrored borders (`mode="mirror"`). Each image in the figure is divided by its own maximum, given in its title.
+
+    On the mandrill, $\sigma = 1$ responds mostly to fur and whiskers, while at $\sigma = 8$ mainly the contours of the facial features remain, because details that are thin compared with $\sigma$ are averaged away. On the square, the response is a ring along the edge that widens with $\sigma$, with rounder corners. Its maximum roughly halves each time $\sigma$ doubles (0.218, 0.117, 0.059, 0.030), since smoothing spreads the same brightness jump over a longer distance. The choice of $\sigma$ is a trade-off: small values locate fine edges precisely but respond to texture, and large values keep the main shapes but lose detail and precision.
     """)
     return
 
