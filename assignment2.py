@@ -1,6 +1,6 @@
 import marimo
 
-__generated_with = "0.25.2"
+__generated_with = "0.26.0"
 app = marimo.App(width="medium")
 
 
@@ -30,10 +30,9 @@ def _(mo):
 
     Library routines used, with their parameters, are listed in each section.
     """)
-    return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md("""
     ## Setup: images
@@ -42,7 +41,6 @@ def _(mo):
     A simple synthetic image, such as a black square on a white background,
     helps to check the implementation.
     """)
-    return
 
 
 @app.cell
@@ -113,7 +111,7 @@ def _(mandrill_img, np, plt, synth_img):
     return (show_grid,)
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md("""
     ## 0. 1D Gaussian and its derivatives
@@ -121,7 +119,6 @@ def _(mo):
     Plot the 1D Gaussian and its first and second derivatives, and check the
     truncation at about ±3.0σ, ±3.4σ and ±3.8σ.
     """)
-    return
 
 
 @app.cell
@@ -201,7 +198,17 @@ def _(mo):
 
     Show the result for σ = 1, 2, 4, 8 pixels and explain what can be seen.
     """)
-    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    **Libraries and routines used in Task 1**
+
+    - **Own implementation (NumPy for array operations only):** `gaussian_kernel_1d` samples $e^{-x^2/(2\sigma^2)}$, truncates it at $r = \lceil 3\sigma \rceil$ and normalizes it to sum to 1. `gaussian_filter_2d` applies it separably (rows, then columns) with zero padding (`np.pad`). `gaussian_kernel_2d` + `convolve_2d` do the same as a direct 2D convolution. All Task 1 result images come from `gaussian_filter_2d`.
+    - **OpenCV, only as a reference check:** `cv2.GaussianBlur(img, ksize=(2r+1, 2r+1), sigmaX=σ, borderType=cv2.BORDER_CONSTANT)` (`sigmaY` defaults to `sigmaX`), i.e. filter sizes 7, 13, 25, 49 for σ = 1, 2, 4, 8, with zero padding like ours.
+    - **Input and display:** images are loaded with `cv2.imread(..., cv2.IMREAD_GRAYSCALE)` and scaled to $[0, 1]$; shown with matplotlib `imshow(cmap="gray", vmin=0, vmax=1)`.
+    """)
 
 
 @app.cell(hide_code=True)
@@ -214,7 +221,7 @@ def _(mo):
 
 @app.cell
 def _(np):
-    SIGMAS = [1, 2, 4, 8] # the sigmas (in pixels) used throughout task 1
+    SIGMAS = [1, 2, 4, 8] # the sigmas (in pixels) used throughout task 1 & 2
 
     def smoothing(signal, weights):
         padding = len(weights) // 2 # the radius for the kernel
@@ -361,26 +368,24 @@ def _(
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    **Discussion:** On the mandrill (top row), increasing $\sigma$ removes increasingly large structures: the fine fur texture fades at $\sigma = 1$–$2$, the cheek ridges blur at $\sigma = 4$, and at $\sigma = 8$ only coarse shapes such as the eyes, nose and bright cheeks remain. Since each pixel is averaged over a radius of $3\sigma$, structures much smaller than this are averaged away. On the square (bottom row), the sharp edges become ramps whose width grows with $\sigma$, and the corners round off.
+    **Discussion:** The more the value of $\sigma$ increases, the more details disappear. Looking at the mandrill picture (top row), the fine and distinct fur texture is mostly gone by $\sigma = 1$–$2$. At a sigma value of 4, the ridges on the cheeks become indistinct, and at a sigma value of 8, only the basic and most remarkable shapes remain visible, mainly the eyes, the nose, and the bright cheeks. This blurring is expected, because each pixel becomes a weighted average of its neighbouring pixels out to about $3\sigma$, so anything much smaller than that neighbourhood gets averaged out and therefore loses its distinct shape. On the bottom row of the figure the synthetic square shows the same effect on one clean edge. The sharp jump from lighter to darker pixels becomes a gradual ramp that widens with $\sigma$, and the corners round off.
 
-    Because the kernel sums to 1, the brightness of uniform regions is preserved. Along the image border, however, a dark frame appears that grows with $\sigma$: zero padding pulls the average down, to about half at a straight border and about a quarter in the corners, which is clearly visible on the light background of the square. Mirroring the image at the border would avoid this.
+    Because the kernel weights add up to 1, flat areas keep their brightness. Each pixel is replaced by a true weighted average of its neighbours, so a flat area retains its exact brightness. Smoothing only redistributes intensity, so it never adds to or removes it. However, the exception is the image border, where a dark frame appears and grows with $\sigma$. This effect is caused by the zero padding. Near the edge, part of the kernel lands on black pixels outside the image and pulls the average down, to roughly half along a straight edge and a quarter in the corners. It's easiest to see on the light background of the square. Mirroring the image at the border instead of padding with zeros would avoid this effect. We decided to keep the zero padding to highlight this border effect of the Gaussian filtering.
 
-    In the broader picture, Gaussian filtering acts as a low-pass filter, with $\sigma$ as the scale parameter that determines which structures are kept. As $\sigma$ grows, details disappear gradually and in order, a scale-space property unique to the Gaussian. This comes with a trade-off: stronger smoothing suppresses more noise and fine detail, but also blurs edges and merges nearby structures. Since the scale of the relevant structures is not known in advance, the following tasks analyse gradients and the Laplacian at several values of $\sigma$, building on the same Gaussian smoothing.
+    In general, the Gaussian filtering works as a low-pass filter, which means that it keeps the coarse, slowly changing structures and removes fine detail and noise. Within that, $\sigma$ determines which size of structure survives. Details fade out gradually, from smallest to largest, and no new details appear along the way. That is the main reason the Gaussian is considered the standard choice for smoothing. However, using the Gaussian filtering has a cost, which is a trade-off. More smoothing removes more noise and fine texture, but it also blurs edges and merges structures that lie close together. As no single $\sigma$ suits every structure, the next tasks are to compute the gradient magnitude and the Laplacian with Gaussian kernels at $\sigma = 1, 2, 4$ and $8$. This allows us to compare how edges and blobs respond at each scale.
     """)
-    return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md("""
     ## 2. Gradient magnitude with Gaussian derivatives
 
     Use σ = 1, 2, 4, 8 pixels and explain what can be seen and how the results differ.
     """)
-    return
 
 
 @app.cell
@@ -419,17 +424,16 @@ def _(FIGURE_DIR, SIGMAS, gradient_magnitude, mandrill_img, plt, synth_img):
     return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
     **Discussion:** The gradient magnitude $\sqrt{L_x^2 + L_y^2}$ was computed with `scipy.ndimage.gaussian_filter`, using `order=(0, 1)` for $L_x$ and `order=(1, 0)` for $L_y$, kernels truncated at $\pm 3.4\sigma$ and mirrored borders (`mode="mirror"`). Each image in the figure is divided by its own maximum, given in its title.
 
     On the mandrill, $\sigma = 1$ responds mostly to fur and whiskers, while at $\sigma = 8$ mainly the contours of the facial features remain, because details that are thin compared with $\sigma$ are averaged away. On the square, the response is a ring along the edge that widens with $\sigma$, with rounder corners. Its maximum roughly halves each time $\sigma$ doubles (0.218, 0.117, 0.059, 0.030), since smoothing spreads the same brightness jump over a longer distance. The choice of $\sigma$ is a trade-off: small values locate fine edges precisely but respond to texture, and large values keep the main shapes but lose detail and precision.
     """)
-    return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md("""
     ## 3. Laplacian-Gaussian filtering
@@ -450,7 +454,6 @@ def _(mo):
     \exp\left(-\frac{x^2+y^2}{2\sigma^2}\right)
     $$
     """)
-    return
 
 
 @app.cell
@@ -539,7 +542,7 @@ def _(
     return log_results, log_results_synth, to_display_float
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md("""
     **Discussion:** The LoG is implemented as an explicit kernel (truncated at ±3.8σ, zero mean, multiplied by σ² for scale normalisation) and applied with `cv2.filter2D` using `BORDER_REFLECT_101`. Since the responses are signed, they are displayed as $0.5 + 0.5\,x/s$ with a fixed scale $s$, so mid-grey means zero response, bright means positive and dark means negative.
@@ -764,10 +767,9 @@ def _(mo):
 
     The difference is small compared with the response itself, so for edge detection by zero crossings the two are practically interchangeable, and the DoG is a good approximation of the LoG.
     """)
-    return
 
 
-@app.cell
+@app.cell(hide_code=True)
 def _(mo):
     mo.md("""
     ## 4. Canny edge detection
@@ -775,7 +777,6 @@ def _(mo):
     Describe the parameters and their impact, choose a good set of values,
     then apply, show and describe the result.
     """)
-    return
 
 
 @app.cell
@@ -866,7 +867,6 @@ def _(mo):
     - Weak edges: Gradient magnitude between the lower and upper thresholds.
     - Non-edges: Gradient magnitude below the lower threshold.
     """)
-    return
 
 
 @app.cell
@@ -913,7 +913,6 @@ def _(mo):
     mo.md(r"""
     Increasing the Sobel aperture size produced relatively similar overall edge maps after adjusting the thresholds. However, the 7×7 aperture removed some finer edges around the nose, potentially caused by local lighting variations. The 3×3 and 5x5 aperture retained more detail. Due to the relatively small differences and simplicity, we will continue with the 3x3 aperture.
     """)
-    return
 
 
 @app.cell
@@ -961,7 +960,6 @@ def _(mo):
     mo.md(r"""
     The L1 and L2 gradient magnitude methods produced very similar edge maps after adjusting the thresholds to account for their different magnitude scales. Only minor visual differences were observed, suggesting that the choice of gradient magnitude had limited impact on the overall result for this image. We will continue with the L1 gradient.
     """)
-    return
 
 
 @app.cell
@@ -1009,7 +1007,6 @@ def _(mo):
     mo.md(r"""
     Increasing the Gaussian standard deviation progressively suppresses fine details and weaker edges. At higher sigma values, only the strongest edges remain detectable. It plays a big role for filtering out the dense clusters of edges in the hair of the mandrill. We will explore it more and with different threshold levels.
     """)
-    return
 
 
 @app.cell
@@ -1214,7 +1211,6 @@ def _(mo):
     mo.md(r"""
     The best parameter configuration seems to work normally on the synthetic block too.
     """)
-    return
 
 
 @app.cell(hide_code=True)
@@ -1251,7 +1247,6 @@ def _(mo):
     - The picture of the mandrill does not consist of clear and contrasting edges. For example, the fur hair is not exactly a clear edge, but rather consists of a group of hairs forming fur. Therefore, it can be ambiguous to decide how much fur we want to be able to detect.
     - The analysis was mostly done qualitatively, where images were visually inspected. There might be other possible quantitative methods, which could be more beneficial for finding better hysteresis threshold cutoffs.
     """)
-    return
 
 
 if __name__ == "__main__":

@@ -9,3 +9,4 @@ __marimo__/
 *.out
 *.synctex.gz
 auto/
+.playwright-mcp/
