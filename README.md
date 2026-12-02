@@ -14,7 +14,7 @@ source .venv/bin/activate        # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
 ```
 
-Required libraries, as in `requirements.txt`: numpy, scipy, matplotlib, scikit-image, opencv-python-headless, marimo.
+Required libraries, as in `requirements.txt`: numpy, scipy, matplotlib, opencv-python-headless, marimo.
 
 ## Run
 
