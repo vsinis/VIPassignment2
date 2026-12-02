@@ -25,7 +25,7 @@ def _(mo):
 
     - Christian Ainis (bwp179)
     - Valerio Siniscalco (tdz504)
-    - Pavel Dohnal (gbd380)
+    - Pavel Dohnal (gbd830)
     - Lennart Moritz Reh (rqj141)
 
     Library routines used, with their parameters, are listed in each section.
