@@ -29,9 +29,96 @@
 \section{Implementation}
 % Libraries and routines used, with parameters (filter size, truncation at
 % about 3.0, 3.4 and 3.8 sigma), and the test images.
+\subsection*{Verifying the truncation limits ($\pm 3.0\sigma$, $\pm 3.4\sigma$, $\pm 3.8\sigma$)}
 
+Since the Gaussian $g(x) = e^{-x^2/(2\sigma^2)}$ is never zero, an exact filter would
+need an infinitely large kernel, so its tails are cut off at a multiple of $\sigma$,
+trading accuracy against kernel size. Because every $\sigma$ produces the same curve
+stretched along $x$, plotting $\sigma = 1$ against $x/\sigma$ suffices to check the
+truncation for all $\sigma$ (Figure~\ref{fig:truncation}). The derivatives
+$g'(x) = -x\,e^{-x^2/2}$ and $g''(x) = (x^2 - 1)\,e^{-x^2/2}$ are the Gaussian
+multiplied by a polynomial, so they have heavier tails: at $3\sigma$, $g$ has dropped to
+1.11\,\% of its peak, while $g'$ and $g''$ still retain 5.49\,\% and 8.89\,\%. At the
+recommended cut-offs, all three curves reach a similar level of about 1--2\,\% (1.11,
+1.73 and 0.98\,\%; see the bold values in Figure~\ref{fig:truncation}, right), so the
+same accuracy criterion holds for each. Truncating the derivatives earlier would weaken
+the gradient response and make the Laplacian kernel no longer sum to zero.
+
+\begin{figure}[ht]
+  \centering
+  \begin{minipage}[c]{0.64\linewidth}
+    \centering
+    \includegraphics[width=\linewidth]{truncation.png}
+  \end{minipage}\hfill
+  \begin{minipage}[c]{0.33\linewidth}
+    \centering
+    \small
+    \begin{tabular}{lrrr}
+      \toprule
+      Cut-off & $g$ & $g'$ & $g''$ \\
+      \midrule
+      $3.0\sigma$ & \textbf{1.11} & 5.49 & 8.89 \\
+      $3.4\sigma$ & 0.31 & \textbf{1.73} & 3.26 \\
+      $3.8\sigma$ & 0.07 & 0.46 & \textbf{0.98} \\
+      \bottomrule
+    \end{tabular}
+  \end{minipage}
+  \caption{Left: continuous 1D Gaussian $g$ and its derivatives $g'$, $g''$ for
+  $\sigma = 1$ (unnormalized), with the truncation points $\pm 3.0\sigma$,
+  $\pm 3.4\sigma$ and $\pm 3.8\sigma$. Right: remaining value of each function at
+  each cut-off in \% of its peak; bold values mark the recommended cut-off.}
+  \label{fig:truncation}
+\end{figure}
+
+\newpage
 \section{Gaussian filtering}
-% Results for sigma = 1, 2, 4, 8 and what can be seen.
+
+Gaussian filtering is a smoothing technique whose kernel weights follow a Gaussian, so
+that every pixel is replaced by a weighted average of its surrounding pixels, with
+$\sigma$ setting how far this average reaches. It is applied as a discrete convolution,
+in which the kernel is slid over the image and, for each pixel, the product sum of the
+surrounding pixels and the respective kernel weights is calculated.
+
+Instead of relying on OpenCV directly, we implemented the filter ourselves, building it
+up from 1D to 2D. A 1D kernel sampled from $g(x) = e^{-x^2/(2\sigma^2)}$, truncated at
+$r = \lceil 3\sigma \rceil$ (Figure~\ref{fig:truncation}) and normalized to sum to 1, is
+slid along each row and then each column of the result with zero padding, which equals
+convolving with the 2D Gaussian since $G = g_x * g_y$ and convolution is associative;
+as a second version, we built $G(x,y) = g(x)\,g(y)$ from the 1D kernel and slid it over
+the image directly. Both agree with each other and with \texttt{cv2.GaussianBlur}
+(\texttt{ksize} $= 2r+1$, \texttt{sigmaX} $= \sigma$, \texttt{BORDER\_CONSTANT}) to
+within $10^{-15}$, while the separable version needs $2(2r+1)$ instead of $(2r+1)^2$
+multiplications per pixel.
+
+\begin{figure}[ht]
+  \centering
+  \includegraphics[width=\linewidth]{task1_gaussian.png}
+  \caption{Gaussian filtering of the mandrill (top) and a synthetic square (bottom) with
+  our separable implementation for $\sigma = 1, 2, 4, 8$ pixels (kernel truncated at
+  $\pm 3\sigma$, zero padding). All panels share the same grey scale $[0, 1]$.}
+  \label{fig:task1}
+\end{figure}
+
+On the mandrill (Figure~\ref{fig:task1}, top), increasing $\sigma$ removes increasingly
+large structures: the fine fur texture fades at $\sigma = 1$--$2$, the cheek ridges blur
+at $\sigma = 4$, and at $\sigma = 8$ only coarse shapes such as the eyes, nose and bright
+cheeks remain. Since each pixel is averaged over a radius of $3\sigma$, structures much
+smaller than this are averaged away. On the square (bottom), the sharp edges become
+ramps whose width grows with $\sigma$, and the corners round off.
+
+Because the kernel sums to 1, the brightness of uniform regions is preserved. Along the
+image border, however, a dark frame appears that grows with $\sigma$: zero padding pulls
+the average down, to about half at a straight border and about a quarter in the corners,
+which is clearly visible on the light background of the square. Mirroring the image at
+the border would avoid this.
+
+In the broader picture, Gaussian filtering acts as a low-pass filter, with $\sigma$ as
+the scale parameter that determines which structures are kept. As $\sigma$ grows,
+details disappear gradually and in order, a scale-space property unique to the
+Gaussian. This comes with a trade-off: stronger smoothing suppresses more noise and
+fine detail, but also blurs edges and merges nearby structures. Since the scale of the
+relevant structures is not known in advance, the following tasks analyse gradients and
+the Laplacian at several values of $\sigma$, building directly on this filter.
 
 % Example figure; the file goes in figures/.
 % \begin{figure}[ht]
@@ -41,13 +128,19 @@
 %   \label{fig:gaussian}
 % \end{figure}
 
+
+\newpage
+
 \section{Gradient magnitude}
 % Gaussian derivatives for sigma = 1, 2, 4, 8, what can be seen and how the
 % results differ.
 
+
+\newpage
 \section{Laplacian-Gaussian filtering}
 % LoG or difference of Gaussians for sigma = 1, 2, 4, 8, what can be seen and
 % how the results differ.
+
 
 \newpage
 \section{Canny edge detection}
@@ -64,7 +157,7 @@ Canny edge detection was implemented using the \texttt{cv2.Canny()} function ava
 
 Various parameters were investigated to understand their impact. The hysteresis thresholds classify gradient responses as strong, weak or non-edges. Weak edges are retained only when connected to strong edges. Lower thresholds preserve more details but can also introduce unwanted responses, so different threshold values and lower-to-upper ratios were explored. The Sobel aperture size determines the kernel used to calculate image gradients. An aperture size of 3 produced the clearest results, while larger sizes (5 and 7) resulted in denser edge maps, making facial features harder to distinguish. The \texttt{L2gradient} parameter determines how gradient magnitude is calculated. Setting it to \texttt{True} uses the Euclidean magnitude rather than the L1 approximation. This slightly reduced some unwanted responses, although its overall impact was minimal. Finally, Gaussian smoothing was used with a fixed \(5 \times 5\) kernel and different values of \(\sigma\). Since \texttt{cv2.Canny()} does not have Gaussian smoothing as a parameter, this was applied separately before calling the function. Smoothing with \(\sigma=1\) and \(\sigma=2\) noticeably reduced noise from the fur while preserving the central facial structures. Larger values (\(\sigma=4\) and \(\sigma=8\)) provided less additional benefit in our experiments.
 
-The objective was to identify main facial features of the mandrill, particularly eyes, nose, nostrils and cheeks, while suppressing irrelevant details such as individual fur hairs and lighting variations. Based on visual inspection, the ideal configuration was a threshold pair of \((50,100)\), Sobel aperture size of 3, \texttt{L2gradient=True}, and Gaussian smoothing with \(\sigma=2\). Figure~\ref{fig:canny-results} compares the results with and without Gaussian smoothing for three lower thresholds, while keeping the upper threshold fixed at 100. Smoothing reduces unwanted fur responses and makes the central facial structures more distinguishable. The selected configuration, using thresholds of \((50,100)\) with Gaussian smoothing, provides a reasonable balance: the main facial features and overall head structure remain visible, while some fine fur details are suppressed. However, the lines within the cheeks remain problematic and can be difficult to distinguish from the more important facial features.
+The objective was to identify main facial features of the mandrill, particularly eyes, nose, nostrils and cheeks, while suppressing irrelevant details such as individual fur hairs and lighting variations. Based on visual inspection, the ideal configuration was a threshold pair of \((50,100)\), Sobel aperture size of 3, \texttt{L2gradient=True}, and Gaussian smoothing with \(\sigma=2\). Figure~\ref{fig:canny-results} compares the results with and without Gaussian smoothing for three lower thresholds, while keeping the upper threshold fixed at 100. Smoothing reduces unwanted fur responses and makes the central facial structures more distinguishable. The selected configuration, using thresholds of \((50,100)\) with Gaussian smoothing, provides a reasonable balance: the main facial features and overall head structure remain visible, while some fine fur details are suppressed. However, the lines within the cheeks remain problematic and can be difficult to distinguish from the more important facial features. The selected configuration was also tested on a synthetic image, successfully detecting its square boundaries.
 
 The selected parameters are overfitted to the mandrill image and may not generalise to other images, such as \texttt{peppers.jpg}, without further tuning. Furthermore, the mandrill contains complex textures rather than consistently well-defined edges, making it difficult to distinguish meaningful features from individual fur details. Finally, parameter selection was primarily qualitative. Quantitative measures could provide a more systematic basis for evaluation.
 
