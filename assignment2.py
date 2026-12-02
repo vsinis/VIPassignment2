@@ -797,6 +797,24 @@ def _(Path, cv2, plt):
 
 
 @app.cell
+def _(cv2, np):
+    # apply Gaussian smoothing with kernel size based on sigma
+    def gaussian_smoothing(image, sigma):
+        if sigma == 0:
+            return image
+
+        kernel_size = 2 * int(np.ceil(3 * sigma)) + 1
+
+        return cv2.GaussianBlur(
+            image,
+            (kernel_size, kernel_size),
+            sigmaX=sigma
+        )
+
+    return (gaussian_smoothing,)
+
+
+@app.cell
 def _(canny_gray, cv2, plt):
     # Experiment 1: testing different hysteresis thresholds
     canny_thresholds = [
@@ -834,7 +852,7 @@ def _(canny_gray, cv2, plt):
         fontsize=14
     )
     canny_threshold_fig.tight_layout()
-    plt.show()
+    canny_threshold_fig
     return
 
 
@@ -855,22 +873,30 @@ def _(mo):
 def _(canny_gray, cv2, plt):
     # Experiment 2: different Sobel aperture sizes
     aperture_sizes = [3, 5, 7]
+    aperture_scales = {3: 1, 5: 12, 7: 175}
 
     aperture_fig, aperture_axes = plt.subplots(
         1, 3, figsize=(11, 4), dpi=80
     )
 
     for aperture_ax, aperture_size in zip(aperture_axes, aperture_sizes):
+
+        aperture_scale = aperture_scales[aperture_size]
+
         aperture_edges = cv2.Canny(
             canny_gray,
-            threshold1=100,
-            threshold2=200,
+            threshold1=100 * aperture_scale,
+            threshold2=200 * aperture_scale,
             apertureSize=aperture_size,
             L2gradient=False
         )
 
         aperture_ax.imshow(aperture_edges, cmap="gray")
-        aperture_ax.set_title(f"Aperture: {aperture_size}x{aperture_size}")
+        aperture_ax.set_title(
+            f"Aperture: {aperture_size}x{aperture_size}\n"
+            f"Thresholds: ({100 * aperture_scale}, "
+            f"{200 * aperture_scale})"
+        )
         aperture_ax.axis("off")
 
     aperture_fig.suptitle(
@@ -878,40 +904,47 @@ def _(canny_gray, cv2, plt):
         fontsize=13
     )
     aperture_fig.tight_layout()
-    plt.show()
+    aperture_fig
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    It seems like the sobel aperture size of 3x3 is ideal.
+    Increasing the Sobel aperture size produced relatively similar overall edge maps after adjusting the thresholds. However, the 7×7 aperture removed some finer edges around the nose, potentially caused by local lighting variations. The 3×3 and 5x5 aperture retained more detail. Due to the relatively small differences and simplicity, we will continue with the 3x3 aperture.
     """)
     return
 
 
 @app.cell
-def _(canny_gray, cv2, plt):
+def _(canny_gray, cv2, np, plt):
     # Experiment 3: comparing L1 and L2 gradient magnitude
-    canny_gradient_methods = [False, True]
+    canny_gradient_methods = [
+        ("L1 gradient", False, 100, 200),
+        ("L2 gradient", True, 100 / np.sqrt(2), 200 / np.sqrt(2))
+    ]
 
     canny_gradient_fig, canny_gradient_axes = plt.subplots(
         1, 2, figsize=(9, 4), dpi=80
     )
 
-    for gradient_ax, gradient_l2 in zip(
+    for gradient_ax, (gradient_title, gradient_l2,
+                      gradient_low, gradient_high) in zip(
         canny_gradient_axes, canny_gradient_methods
     ):
         gradient_edges = cv2.Canny(
             canny_gray,
-            threshold1=100,
-            threshold2=200,
+            threshold1=gradient_low,
+            threshold2=gradient_high,
             apertureSize=3,
             L2gradient=gradient_l2
         )
 
         gradient_ax.imshow(gradient_edges, cmap="gray")
-        gradient_ax.set_title("L2 gradient" if gradient_l2 else "L1 gradient")
+        gradient_ax.set_title(
+            f"{gradient_title}\n"
+            f"Thresholds: ({gradient_low:.1f}, {gradient_high:.1f})"
+        )
         gradient_ax.axis("off")
 
     canny_gradient_fig.suptitle(
@@ -919,49 +952,46 @@ def _(canny_gray, cv2, plt):
         fontsize=13
     )
     canny_gradient_fig.tight_layout()
-    plt.show()
+    canny_gradient_fig
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    There isn't much difference, but we see some removal of noise (e.g. lighting on the nose) when using L2 gradient. So will will continue with L2gradient=True.
+    The L1 and L2 gradient magnitude methods produced very similar edge maps after adjusting the thresholds to account for their different magnitude scales. Only minor visual differences were observed, suggesting that the choice of gradient magnitude had limited impact on the overall result for this image. We will continue with the L1 gradient.
     """)
     return
 
 
 @app.cell
-def _(canny_gray, cv2, plt):
-    # Experiment 4: testing the effect of Gaussian smoothing
-    canny_sigmas = [0, 1, 2]
+def _(canny_gray, cv2, gaussian_smoothing, plt):
+    # Experiment 4: testing the effect of Gaussian smoothing (fixed threshold 100,200)
+    canny_sigmas = [0, 1, 2, 4, 8]
 
     canny_smoothing_fig, canny_smoothing_axes = plt.subplots(
-        1, 3, figsize=(11, 4), dpi=80
+        1, 5, figsize=(16, 4), dpi=80
     )
 
     for smoothing_ax, smoothing_sigma in zip(
         canny_smoothing_axes, canny_sigmas
     ):
-        if smoothing_sigma == 0:
-            smoothing_input = canny_gray
-        else:
-            smoothing_input = cv2.GaussianBlur(
-                canny_gray, (5, 5), sigmaX=smoothing_sigma
-            )
+        smoothing_input = gaussian_smoothing(
+            canny_gray, smoothing_sigma
+        )
 
         smoothing_edges = cv2.Canny(
             smoothing_input,
             threshold1=100,
             threshold2=200,
             apertureSize=3,
-            L2gradient=True
+            L2gradient=False
         )
 
         smoothing_ax.imshow(smoothing_edges, cmap="gray")
         smoothing_ax.set_title(
             "No smoothing" if smoothing_sigma == 0
-            else f"Gaussian sigma: {smoothing_sigma}"
+            else f"Sigma: {smoothing_sigma}"
         )
         smoothing_ax.axis("off")
 
@@ -970,22 +1000,21 @@ def _(canny_gray, cv2, plt):
         fontsize=13
     )
     canny_smoothing_fig.tight_layout()
-    plt.show()
+    canny_smoothing_fig
     return
 
 
 @app.cell(hide_code=True)
 def _(mo):
     mo.md(r"""
-    Gaussian smoothing with different sigmas seems to play a big role for filtering out the dense clusters of edges in the hair of the mandrill. We will explore it more.
+    Increasing the Gaussian standard deviation progressively suppresses fine details and weaker edges. At higher sigma values, only the strongest edges remain detectable. It plays a big role for filtering out the dense clusters of edges in the hair of the mandrill. We will explore it more and with different threshold levels.
     """)
     return
 
 
 @app.cell
-def _(canny_gray, cv2, np, plt):
+def _(canny_gray, cv2, gaussian_smoothing, np, plt):
     # Experiment 5: testing hysteresis thresholds and Gaussian smoothing
-
     # Different upper threshold levels and lower-to-upper ratios
     ratio_upper_levels = [100, 200, 400, 600]
     ratio_threshold_values = [0.25, 0.50, 0.75]
@@ -998,8 +1027,13 @@ def _(canny_gray, cv2, np, plt):
         for ratio_upper in ratio_upper_levels
     ]
 
+    # Store figures for display
+    ratio_figures = []
+
     # Generate a separate figure for each Gaussian smoothing value
     for ratio_sigma in ratio_sigmas:
+
+        ratio_input = gaussian_smoothing(canny_gray, ratio_sigma)
 
         ratio_fig, ratio_axes = plt.subplots(
             3, 4, figsize=(14, 11), dpi=80
@@ -1009,24 +1043,14 @@ def _(canny_gray, cv2, np, plt):
             ratio_axes.flat, ratio_combinations
         ):
 
-            # Apply Gaussian smoothing
-            if ratio_sigma == 0:
-                ratio_input = canny_gray
-            else:
-                ratio_input = cv2.GaussianBlur(
-                    canny_gray, (5, 5), sigmaX=ratio_sigma
-                )
-
-            # Apply Canny edge detection
             ratio_edges = cv2.Canny(
                 ratio_input,
                 threshold1=ratio_low,
                 threshold2=ratio_high,
                 apertureSize=3,
-                L2gradient=True
+                L2gradient=False
             )
 
-            # Calculate percentage of pixels classified as edges
             ratio_edge_percentage = (
                 np.count_nonzero(ratio_edges) / ratio_edges.size * 100
             )
@@ -1045,14 +1069,23 @@ def _(canny_gray, cv2, np, plt):
         )
 
         ratio_fig.tight_layout()
-        plt.show()
+        ratio_figures.append(ratio_fig)
+
+    ratio_figures
+    return
+
+
+@app.cell(hide_code=True)
+def _(mo):
+    mo.md(r"""
+    Based on the experiments, the combination of thresholds (25, 100) and Gaussian smoothing with σ = 2 provided the best balance between preserving the main facial features and retaining some of the finer fur details. The final configuration uses a 3×3 Sobel aperture and L1 gradient magnitude (`L2gradient=False`).
+    """)
     return
 
 
 @app.cell
-def _(FIGURE_DIR, canny_gray, cv2, plt):
+def _(FIGURE_DIR, canny_gray, cv2, gaussian_smoothing, plt):
     # Final report: comparing Canny with and without Gaussian smoothing
-
     final_report_thresholds = [(25, 100), (50, 100), (75, 100)]
     final_report_smoothing_levels = [0, 2]
 
@@ -1084,13 +1117,10 @@ def _(FIGURE_DIR, canny_gray, cv2, plt):
             fontweight="bold"
         )
 
-        # Prepare input image
-        if final_report_sigma == 0:
-            final_report_input = canny_gray
-        else:
-            final_report_input = cv2.GaussianBlur(
-                canny_gray, (5, 5), sigmaX=final_report_sigma
-            )
+        # Apply Gaussian smoothing
+        final_report_input = gaussian_smoothing(
+            canny_gray, final_report_sigma
+        )
 
         # Generate edge maps
         for final_report_col, (
@@ -1106,7 +1136,7 @@ def _(FIGURE_DIR, canny_gray, cv2, plt):
                 threshold1=final_report_low,
                 threshold2=final_report_high,
                 apertureSize=3,
-                L2gradient=True
+                L2gradient=False
             )
 
             final_report_ax.imshow(final_report_edges, cmap="gray")
@@ -1117,28 +1147,47 @@ def _(FIGURE_DIR, canny_gray, cv2, plt):
             )
             final_report_ax.axis("off")
 
-    final_report_fig.savefig(FIGURE_DIR / "final_report_canny.png", dpi=300, bbox_inches="tight")
-    plt.show()
+    final_report_fig.suptitle(
+        "Final Canny Edge Detection: Thresholds and Gaussian Smoothing",
+        fontsize=13
+    )
+
+    final_report_fig.savefig(
+        FIGURE_DIR / "final_report_canny.png",
+        dpi=300,
+        bbox_inches="tight"
+    )
+
+    final_report_fig
     return
 
 
 @app.cell
-def _(canny_gray, cv2, np, plt, synth_img):
+def _(canny_gray, cv2, gaussian_smoothing, np, plt, synth_img):
     # Compare Canny edge detection on synthetic image and mandrill
-    # Converts synthetic image to uint8
+    # Convert synthetic image to uint8
     synth_img_uint8 = (synth_img * 255).astype(np.uint8)
 
     # Gaussian smoothing (sigma=2)
-    synth_smoothed = cv2.GaussianBlur(
-        synth_img_uint8, (5, 5), sigmaX=2
-    )
-    mandrill_smoothed = cv2.GaussianBlur(
-        canny_gray, (5, 5), sigmaX=2
-    )
+    synth_smoothed = gaussian_smoothing(synth_img_uint8, 2)
+    mandrill_smoothed = gaussian_smoothing(canny_gray, 2)
 
     # Canny edge detection
-    synth_edges = cv2.Canny(synth_smoothed, 50, 100, apertureSize=3, L2gradient=True)
-    mandrill_edges = cv2.Canny(mandrill_smoothed, 50, 100, apertureSize=3, L2gradient=True)
+    synth_edges = cv2.Canny(
+        synth_smoothed,
+        threshold1=25,
+        threshold2=100,
+        apertureSize=3,
+        L2gradient=False
+    )
+
+    mandrill_edges = cv2.Canny(
+        mandrill_smoothed,
+        threshold1=25,
+        threshold2=100,
+        apertureSize=3,
+        L2gradient=False
+    )
 
     # Visualize results
     fig, axes = plt.subplots(2, 2, figsize=(9, 8))
@@ -1156,7 +1205,7 @@ def _(canny_gray, cv2, np, plt, synth_img):
         ax.axis("off")
 
     plt.tight_layout()
-    plt.show()
+    fig
     return
 
 
@@ -1180,28 +1229,26 @@ def _(mo):
     **Parameters and their impact on the results:**
 
     We have the following parameters:
-    - Hysteresis threshold (including also ratios): gradient magnitude above/ below a certain threshold.
-    - Sabel aperture size: a Sobel aperture size of 3 generally produced the clearest edge maps. Larger aperture sizes (5 and 7) appeared to make the images too noisy covering the face of the mandrill completely in edges.
-    - L2gradient (True/False): setting this parameter to True cleared up some unnecessary noise such as details from the fur hair and lighting reflections on the nose, but also the lines inside the cheek. Its impact is not that substantial.
-    - Gaussian Smoothing sigma (treated as an additional parameter with 5x5 fixed Gaussian kernel): since the opencv2 implementation seems not to include Gaussian smoothing, we apply several sigma values to the image. The overall outcome is positive, removing a lot of edge noise from the fur, keeping the central facial structures intact. It seems that the sigma values [1, 2] can have a bigger effect, removing a lot of noise, whereas the effects of values [4, 8] do not help by a lot.
-
+    - Hysteresis threshold (including also ratios): gradient magnitude above/below a certain threshold.
+    - Sobel aperture size: a Sobel aperture size of 3 generally produced the clearest edge maps. After adjusting the thresholds to account for different gradient magnitudes, the results were relatively similar. However, the 7x7 aperture removed some finer edges around the nose, potentially caused by lighting variations.
+    - L2gradient (True/False): the L1 and L2 gradient magnitude methods produced very similar edge maps after adjusting the thresholds to account for their different magnitude scales. Its impact was not substantial, and we therefore chose to use L1 gradient magnitude.
+    - Gaussian Smoothing sigma (treated as an additional parameter with a kernel size proportional to sigma): since the OpenCV implementation does not include Gaussian smoothing, we apply several sigma values to the image. The overall outcome is positive, removing a lot of edge noise from the fur while keeping the central facial structures intact. The kernel size was adjusted according to sigma, using a truncation of ±3σ. Sigma values [1, 2] had a noticeable effect, removing noise while preserving facial details, whereas values [4, 8] removed too many details, including parts of the facial features.
 
     **Good parameter configuration and its result:**
 
-    In order to pick a good set of parameter values, one must know what the objective is for this particular edge detection case. We assume that in this case a good objective would be to capture the edges of crucial facial features of the mandrill. That includes the eyes, nose and nostrils, the cheeks and its lines inside the cheeks. On the other hand, we would want to discard a lot of the fur hairs, lighting and reflections, or any other edge noise, which doesn't constitue the main facial features.
+    In order to pick a good set of parameter values, one must know what the objective is for this particular edge detection case. We assume that in this case a good objective would be to capture the edges of crucial facial features of the mandrill. That includes the eyes, nose and nostrils, the cheeks and its lines inside the cheeks. On the other hand, we would want to discard a lot of the fur hairs, lighting and reflections, or any other edge noise, which doesn't constitute the main facial features.
 
-    Current best hyperparameter configurations seem to be:
-    - Hysteresis threshold: (50, 100)
-    - Sabel aperture size (3,3)
-    - L2gradient = True
-    - Gaussian Smoothing σ=2
+    Current best hyperparameter configuration seems to be:
+    - Hysteresis threshold: (25, 100)
+    - Sobel aperture size: (3, 3)
+    - L2gradient = False
+    - Gaussian Smoothing σ = 2 (kernel size 13x13)
 
     With the above configuration, the central facial features are visible alongside some fur, so that the overall head structure is kept. The most problematic features are the lines on the cheeks.
 
-
     **Limitations and Possible Improvements:**
     - We have "overfitted" the parameters just for the mandrill image, changing the image to peppers.jpg (or any other) would probably require a new set of best values for the parameters.
-    - The picture of the mandrill does not consist of clear and contrasting edges. For example, the fur hair is not exactly a clear edge, but rather consists as a group of hairs forming fur. Therefore, it can be ambigious to decide how much fur do we want to be able to detect.
+    - The picture of the mandrill does not consist of clear and contrasting edges. For example, the fur hair is not exactly a clear edge, but rather consists of a group of hairs forming fur. Therefore, it can be ambiguous to decide how much fur we want to be able to detect.
     - The analysis was mostly done qualitatively, where images were visually inspected. There might be other possible quantitative methods, which could be more beneficial for finding better hysteresis threshold cutoffs.
     """)
     return
